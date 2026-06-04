@@ -32,4 +32,17 @@ exclude:
 ## Ritual
 
 Toda story que cria/altera interface pública em path da allowlist roda
-`codemap-update.sh <story-id>` antes de `status: done`.
+`codemap-update.sh <story-id>` antes de fechar (via `close-story.sh`), e
+atribui a nota `quality:` à entrada (Gate 2).
+
+## Quality Document
+
+Cada `modules/<slug>.md` carrega a saúde do módulo no frontmatter
+(`quality: A|B|C|D|?`) — o CodeMap **é** o Quality Document. Para o
+snapshot agregado (distribuição + pior-para-melhor):
+
+```
+bash <skill>/references/scripts/quality-report.sh
+```
+
+Rubrica e dimensões: `<skill>/references/05-execution/15-evaluator-rubric.md`.

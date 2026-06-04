@@ -53,10 +53,15 @@ Antes de `status: done`, o agente da story:
    paths de template/entrada a preencher.
 3. O agente preenche (ele já tem o contexto da story — não delega para
    nova sessão).
-4. Revisa o diff do `codemap/`.
-5. Commita junto com o código da story.
+4. **Atribui a nota de qualidade** (`quality:` + `quality_rationale` +
+   seção `## Quality`) a partir do Evidence Bundle, no Gate 2 — ver
+   [`15-evaluator-rubric.md`](15-evaluator-rubric.md). É o mesmo ritual,
+   não um arquivo separado: o CodeMap **é** o Quality Document.
+5. Revisa o diff do `codemap/`.
+6. Commita junto com o código da story.
 
-`validate.sh` falha se há módulo público sem entrada no codemap.
+`validate.sh` falha se há módulo público sem entrada no codemap, e
+**avisa** (warn #14) se a entrada não tem `quality:`.
 
 `codemap-update.sh` **não** invoca LLM. É detecção determinística (path
 matching contra allowlist) + andaime — preserva o bootstrap mínimo da
