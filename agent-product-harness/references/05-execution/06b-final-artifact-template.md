@@ -99,6 +99,23 @@ testes futuros e tornaria o `_summary.md` da Sprint mais honesto.
 - ❌ Misturar Plan Artifact e Final Artifact no mesmo documento — gates
   diferentes, momentos diferentes.
 
+## Integração com o Done Gate
+
+Este Final Artifact **é** o Evidence Bundle que o Done Gate exige. Sem o
+arquivo `docs/memory/execution/<data>-<story-id>.md`,
+[`close-story.sh`](../scripts/close-story.sh) recusa fechar a story e
+`validate.sh` (#13) falha. Não se marca `status: done` à mão — o
+`close-story.sh` aplica os gates objetivos e só então flipa o estado.
+Ver [`14-done-gate.md`](14-done-gate.md).
+
+## Integração com o CodeMap / Quality
+
+Se a story tocou módulo público, a nota de qualidade (`quality:`) da
+entrada do CodeMap é atribuída a partir deste Bundle, no Gate 2 — usando a
+rubrica de [`15-evaluator-rubric.md`](15-evaluator-rubric.md). O §4.1
+(checks) e §4.3 (regiões não testadas) alimentam as dimensões Correção e
+Cobertura.
+
 ## Integração com `_summary.md` da Sprint
 
 Quando a sprint fecha, o Smoke Run (§8 de

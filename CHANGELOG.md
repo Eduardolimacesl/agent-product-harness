@@ -9,6 +9,45 @@ this project adheres to a semver-ish scheme at the **skill** level — see
 
 ---
 
+## [Unreleased]
+
+> Alinhamento com os conceitos de *Learn Harness Engineering* (lições 06,
+> 07/08, 11/12): fechar três lacunas — bootstrap rodável, pass-state
+> gating do `done`, e avaliação reproduzível por módulo. Change Contract:
+> [`kaizen/harness-retro-02-lhe-alignment.md`](agent-product-harness/kaizen/harness-retro-02-lhe-alignment.md).
+
+### Added
+
+- **Bootstrap Contract — gate de runnabilidade** (lição "init precisa da
+  própria fase"). O bootstrap não fecha só com `docs/` válido: o esqueleto
+  de código tem que bootar e ter ≥1 teste passando antes da primeira story.
+  - `references/00-bootstrap-contract.md`
+  - `references/scripts/bootstrap-check.sh` (`[--run]`)
+  - `validate.sh` #12: se `package.json` existe, exige script `test` + ≥1
+    arquivo de teste.
+  - `SKILL.md` §A passo 8.
+- **Done Gate — pass-state gating** (lições "feature list é primitivo" e
+  "não declarar vitória cedo"). `status: done` deixa de ser edição manual:
+  vira transição verificada por `close-story.sh`, que roda
+  typecheck/lint/test + `validate.sh`, exige Evidence Bundle e só então
+  flipa o estado, recalcula progresso e emite `story_closed`.
+  - `references/05-execution/14-done-gate.md`
+  - `references/scripts/close-story.sh` (`<sprint-N> <story-id> [--no-tests]`)
+  - `validate.sh` #13: toda story `done` precisa de
+    `docs/memory/execution/<data>-<id>.md`.
+  - `SKILL.md` §D passo 10 e §E passo 7.
+- **Evaluator Rubric + Quality Document** (lições "observabilidade" e
+  "clean state"). Rubrica A–D em 5 dimensões (nota = pior dimensão),
+  atribuída no Gate 2; a saúde vive no frontmatter do CodeMap (o CodeMap
+  **é** o Quality Document, não um arquivo paralelo).
+  - `references/05-execution/15-evaluator-rubric.md`
+  - `references/scripts/quality-report.sh` (snapshot pior→melhor)
+  - Campos `quality:` no template de módulo do CodeMap; `validate.sh` #14
+    avisa quando faltam.
+  - `SKILL.md` §D passo 7, §C (refs 14–16), §F (3 novos scripts).
+
+---
+
 ## [v0.3] — 2026-05-21
 
 > Governança e refinamentos: permissão em três tiers, HITL como estado

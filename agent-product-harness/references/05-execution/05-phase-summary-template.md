@@ -66,6 +66,10 @@ Cada `_summary.md` segue este esqueleto. Campos vazios são proibidos: ou tem co
 - Design Foundations: screenshot do starter kit em <link>
 - Spec: tech-spec aprovado, ADRs accepted
 - Sprint planning: sprint-plan.md com DoR satisfeito em todas as stories
+- Sprint (fechamento): **Quality snapshot** — cole a saída de
+  `bash <skill>/references/scripts/quality-report.sh` (distribuição A/B/C/D
+  dos módulos). O módulo de pior nota é candidato nº 1 a refactor na
+  próxima sprint. Ver [`15-evaluator-rubric.md`](15-evaluator-rubric.md).
 
 ## 6. Avisos para o próximo agente
 

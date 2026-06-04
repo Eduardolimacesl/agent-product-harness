@@ -36,6 +36,12 @@ Documentos transversais à fase de Execução:
 - `05-execution/05-phase-summary-template.md` — `_summary.md` por fase, gate de transição.
 - `05-execution/06-plan-artifact-template.md` — Plan Artifact obrigatório (Gate 1) antes de tocar código.
 - `05-execution/07-migration-checklist.md` — schema, RLS, triggers, seeds — gate de PR para qualquer story que mexa em DB.
+- `05-execution/14-done-gate.md` — pass-state gating: `status: done` é transição verificada (via `close-story.sh`), não manual.
+- `05-execution/15-evaluator-rubric.md` — rubrica de avaliação reproduzível + Quality Document acoplado ao CodeMap.
+
+Antes da fase 01, o bootstrap tem contrato próprio:
+
+- `00-bootstrap-contract.md` — gate de runnabilidade (esqueleto que boota + ≥1 teste passando) antes da primeira story.
 
 ---
 

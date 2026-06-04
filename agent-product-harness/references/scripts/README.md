@@ -42,6 +42,9 @@ aph/validate.sh
 |--------|-----------|------------|
 | `help.sh` | Lista todos os scripts disponíveis. | — |
 | `validate.sh` | Checa convenções e gates do harness. Sai 0/1. | — |
+| `bootstrap-check.sh` | Gate de runnabilidade do bootstrap: package.json com scripts, ≥1 teste, AGENTS.md com comandos. Sai 0/1. (`00-bootstrap-contract.md`) | `[--run]` |
+| `close-story.sh` | Única porta para `status: done`: roda typecheck/lint/test + validate, exige Evidence Bundle, e só então fecha + progress + telemetria. Sai 0/1/2. (`05-execution/14-done-gate.md`) | `<sprint-N> <story-id> [--no-tests]` |
+| `quality-report.sh` | Snapshot de qualidade dos módulos do CodeMap: distribuição A/B/C/D e lista pior→melhor. (`05-execution/15-evaluator-rubric.md`) | — |
 | `check-spec-drift.sh` | Detecta drift entre Tech Spec / Domain Model e o código de contratos (Server Actions, Domain Events, Webhooks). Lê ADR-0001 para detectar variante de layout. Sai 0/1/2. | — |
 | `phase-status.sh` | Mostra qual fase está concluída e qual é a próxima. | — |
 | `sprint-status.sh` | Resumo de stories por status na sprint. | `<sprint-N>?` |

@@ -107,6 +107,14 @@ If the signal is ambiguous, **ask one question** to disambiguate. Do not guess.
    placeholders that point the human at what to fill in.
 7. Run `bash <skill>/references/scripts/validate.sh` after scaffolding. It
    should print all-green. If not, fix before handing off.
+8. **Bootstrap Contract — gate de runnabilidade** (greenfield). O bootstrap
+   não fecha só com `docs/` válido; o esqueleto de código tem que **bootar
+   e ter ≥1 teste passando** antes da primeira story. Estabeleça o
+   esqueleto (`pnpm create next-app` + um teste-canário) e rode
+   `bash <skill>/references/scripts/bootstrap-check.sh`. Deve sair 0 — ou
+   registrar INFO de "bootstrap documental" se ainda não há `package.json`
+   (produto que será codado depois). Full rationale:
+   [`references/00-bootstrap-contract.md`](references/00-bootstrap-contract.md).
 
 **Output to user:**
 
@@ -114,6 +122,8 @@ If the signal is ambiguous, **ask one question** to disambiguate. Do not guess.
 + Single-line "next step": "Preencha `docs/discovery/00-discovery-brief.md` —
   hipótese, métrica de sucesso, sponsor. Quando aprovado, invoque novamente
   para avançar à fase PRD."
++ Status do Bootstrap Contract: `bootstrap-check.sh` verde (esqueleto
+  rodável) ou INFO documental — diga qual.
 + Do **not** run `git add` or `git commit`. Human reviews first.
 
 ---
@@ -188,7 +198,10 @@ Answer using the references, in this priority order:
 11. [`references/05-execution/01-subagent-delegation.md`](references/05-execution/01-subagent-delegation.md) — when to use subagents.
 12. [`references/05-execution/03-protocols.md`](references/05-execution/03-protocols.md) — MCP, Server Actions, webhooks.
 13. [`references/05-execution/04-skill-template.md`](references/05-execution/04-skill-template.md) — how product-internal skills are authored.
-14. [`references/00-paper-analysis.md`](references/00-paper-analysis.md) — for "why does the harness do X?" questions about gaps and rationale.
+14. [`references/00-bootstrap-contract.md`](references/00-bootstrap-contract.md) — gate de runnabilidade do bootstrap (esqueleto rodável + 1 teste).
+15. [`references/05-execution/14-done-gate.md`](references/05-execution/14-done-gate.md) — pass-state gating: `done` é transição verificada, não manual.
+16. [`references/05-execution/15-evaluator-rubric.md`](references/05-execution/15-evaluator-rubric.md) — rubrica de avaliação + Quality Document por módulo.
+17. [`references/00-paper-analysis.md`](references/00-paper-analysis.md) — for "why does the harness do X?" questions about gaps and rationale.
 
 Quote the relevant section. Do not paraphrase principles — they are deliberate.
 
@@ -254,14 +267,22 @@ Before loading the story:
    (`src/domain/`, `src/application/`, `src/contracts/`, `app/(app)/`,
    `lib/`), run
    `bash <skill>/references/scripts/codemap-update.sh <story-id>` and fill
-   the entries it lists **in this same session** — then
-   `bash <skill>/references/scripts/codemap-graph.sh`. See
+   the entries it lists **in this same session** — including the
+   `quality:` grade per the Evaluator Rubric
+   ([`references/05-execution/15-evaluator-rubric.md`](references/05-execution/15-evaluator-rubric.md))
+   — then `bash <skill>/references/scripts/codemap-graph.sh`. See
    [`references/05-execution/10-codemem-protocol.md`](references/05-execution/10-codemem-protocol.md).
 8. **Pause for human review of the diff** (Gate 2).
-9. Write `docs/memory/execution/<YYYY-MM-DD>-<story-id>.md` per the template.
-10. Set `status: done` in the story frontmatter, then run
-    `bash <skill>/references/scripts/progress.sh <n>` to recompute the sprint
-    progress percentage.
+9. Write `docs/memory/execution/<YYYY-MM-DD>-<story-id>.md` per the template
+   (the Evidence Bundle — required by the Done Gate below).
+10. **Done Gate (pass-state gating).** Do **not** hand-edit `status: done`.
+    Run
+    `bash <skill>/references/scripts/close-story.sh <n> <story-id>`. It
+    runs typecheck → lint → test → `validate.sh`, and only if all green
+    flips `status: done`, recomputes `progress.sh`, and emits
+    `story_closed`. If it refuses, the work is not done — read the failed
+    gate, fix, re-run. See
+    [`references/05-execution/14-done-gate.md`](references/05-execution/14-done-gate.md).
 11. End the session.
 
 **Telemetry emission** — these events fire as side-effects of the steps
@@ -317,8 +338,11 @@ testing / running an already-closed story, register it separately with
 4. After approval: write the regression test (TDD for bugs), then the fix.
 5. Run `pnpm typecheck && pnpm lint && pnpm test:unit`.
 6. Update the original story file with a note: `Bug #<id> corrigido em <PR>`.
-7. Set `status: done` in the bug frontmatter; run `progress.sh`.
-8. Final Artifact + `docs/memory/execution/<YYYY-MM-DD>-<bug-id>.md`.
+7. Final Artifact + `docs/memory/execution/<YYYY-MM-DD>-<bug-id>.md` (Evidence
+   Bundle), then close via the Done Gate — **do not** hand-edit `done`:
+   `bash <skill>/references/scripts/close-story.sh <current-n> <bug-id>`
+   (runs the gates, flips `done`, recomputes progress). See
+   [`references/05-execution/14-done-gate.md`](references/05-execution/14-done-gate.md).
 
 ### Hard rules for bugs
 
@@ -342,6 +366,9 @@ reconstruct the output manually. Catalog in
 | "liste as stories" | `bash <skill>/references/scripts/story-list.sh [<N>]` |
 | "o que vem depois?", "próxima story" | `bash <skill>/references/scripts/next-story.sh [<N>]` |
 | "recalcula progresso" | `bash <skill>/references/scripts/progress.sh <N>` |
+| "o bootstrap fechou?", "esqueleto roda?" | `bash <skill>/references/scripts/bootstrap-check.sh` |
+| "fecha a story X", "marca como done" | `bash <skill>/references/scripts/close-story.sh <N> <story-id>` |
+| "qual a saúde do código?", "o que refatorar?" | `bash <skill>/references/scripts/quality-report.sh` |
 
 Use the LLM only when the script output is ambiguous, the user asks "what
 does this mean", or the task requires writing content.

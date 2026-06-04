@@ -305,6 +305,60 @@ if [[ -d src/domain || -d src/application ]]; then
   fi
 fi
 
+# 12. Bootstrap Contract — gate de runnabilidade.
+# Quando package.json existe, o esqueleto tem que ter script de teste e
+# ≥1 arquivo de teste (references/00-bootstrap-contract.md §3). Antes do
+# package.json o bootstrap é documental e não há o que exigir aqui.
+if [[ -f package.json ]]; then
+  if jq -e '.scripts.test // empty' package.json >/dev/null 2>&1; then
+    ok "package.json define script 'test'"
+  else
+    fail_check "package.json sem script 'test' (Bootstrap Contract §3)"
+  fi
+  RUNNABLE_TESTS=$(find . -path ./node_modules -prune -o \
+    \( -name '*.test.ts' -o -name '*.test.tsx' \
+       -o -name '*.spec.ts' -o -name '*.spec.tsx' \) -print 2>/dev/null \
+    | grep -c . || true)
+  if [[ "$RUNNABLE_TESTS" -ge 1 ]]; then
+    ok "esqueleto rodável: $RUNNABLE_TESTS arquivo(s) de teste presentes"
+  else
+    fail_check "package.json existe mas nenhum teste (*.test.ts/*.spec.ts) — bootstrap não fechou (Bootstrap Contract §3)"
+  fi
+fi
+
+# 13. Pass-state gating — toda story 'done' precisa de Evidence Bundle.
+# O estado 'done' só é legítimo se houver log de execução com Evidence
+# Bundle (docs/memory/execution/<data>-<id>.md). Isso impõe em CI o gate
+# que close-story.sh aplica em runtime (references/05-execution/14-done-gate.md).
+while IFS= read -r f; do
+  [[ -z "$f" ]] && continue
+  status=$(frontmatter_get "$f" status)
+  [[ "$status" != "done" ]] && continue
+  id=$(frontmatter_get "$f" id)
+  [[ -z "$id" ]] && continue
+  if ls "docs/memory/execution/"*"-${id}.md" >/dev/null 2>&1; then
+    ok "story '$id' done com log de execução (Evidence Bundle)"
+  else
+    fail_check "story '$id' está 'done' sem docs/memory/execution/<data>-${id}.md (pass-state gating)"
+  fi
+done < <(story_files)
+
+# 14. CodeMap quality grade — toda entrada de módulo deveria ter nota.
+# Warn (não fail): a nota alimenta quality-report.sh e a priorização de
+# refactor (references/05-execution/15-evaluator-rubric.md).
+if [[ -d docs/memory/codemap/modules ]]; then
+  Q_MISSING=0
+  while IFS= read -r m; do
+    [[ -z "$m" ]] && continue
+    q=$(frontmatter_get "$m" quality)
+    if [[ -z "$q" || "$q" == "?" ]]; then
+      Q_MISSING=$((Q_MISSING + 1))
+      [[ $Q_MISSING -le 5 ]] && warn "codemap sem nota de qualidade: $m (campo 'quality:')"
+    fi
+  done < <(find docs/memory/codemap/modules -maxdepth 1 -name '*.md' 2>/dev/null)
+  [[ $Q_MISSING -eq 0 ]] && ok "codemap: todos os módulos têm nota de qualidade"
+fi
+
 echo
 if [[ $FAILS -eq 0 ]]; then
   ok "validate: tudo verde"
