@@ -144,7 +144,9 @@ Change history per release: see [`CHANGELOG.md`](./CHANGELOG.md).
 - Used in ≥ 1 real product end-to-end.
 - Evolution Agent autônomo (Code-as-Harness §3.5.2) — meta-agente que muta
   o harness a partir da telemetria; só após v0.2/v0.3 acumularem ≥2
-  sprints reais de dados.
+  sprints reais de dados. Substrato de execução: **dynamic workflows**
+  (Pan et al. 2026 / Seong et al. 2026 *Harness Evolution Loop*); o conceito
+  e a ponte já entram antes (Unreleased), mas a autonomia fica aqui.
 - Sandbox Agent autônomo em loop execution-error-fix.
 - Skills internas (`templates/skills/`) com seeds:
   `server-action-with-zod`, `proxy-security-headers`,

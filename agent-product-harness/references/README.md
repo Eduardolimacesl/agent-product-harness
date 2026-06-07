@@ -38,10 +38,16 @@ Documentos transversais à fase de Execução:
 - `05-execution/07-migration-checklist.md` — schema, RLS, triggers, seeds — gate de PR para qualquer story que mexa em DB.
 - `05-execution/14-done-gate.md` — pass-state gating: `status: done` é transição verificada (via `close-story.sh`), não manual.
 - `05-execution/15-evaluator-rubric.md` — rubrica de avaliação reproduzível + Quality Document acoplado ao CodeMap.
+- `05-execution/16-dynamic-workflow-template.md` — template (NLAH + JS) do workflow dinâmico, com gates do APH embutidos.
 
 Antes da fase 01, o bootstrap tem contrato próprio:
 
 - `00-bootstrap-contract.md` — gate de runnabilidade (esqueleto que boota + ≥1 teste passando) antes da primeira story.
+
+Evolução do próprio harness:
+
+- `12-harness-evolution/00-change-contract.md` — contrato de 6 campos para mudanças `minor`/`major` no harness.
+- `12-harness-evolution/01-dynamic-workflows.md` — orquestração como código gerado por tarefa (P13); quando gerar, contrato NLAH, tiers, ponte com o Evolution Agent.
 
 ---
 

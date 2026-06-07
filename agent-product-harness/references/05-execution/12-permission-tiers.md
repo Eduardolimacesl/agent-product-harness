@@ -47,6 +47,10 @@ identidade do comando.
 - `git add`, `git commit`, `git status`, `git diff`, `git log`.
 - Scripts de mutação local: `telemetry-append.sh`, `codemap-update.sh`,
   `codemap-graph.sh`, `progress.sh`.
+- **Orquestração de dynamic workflow** (após topologia aprovada no Gate 1):
+  spawnar subagente read-only ou que edita em worktree isolado, rotear
+  subtarefa para outro modelo, criar/remover worktree. Detalhe e tabela em
+  [`../12-harness-evolution/01-dynamic-workflows.md`](../12-harness-evolution/01-dynamic-workflows.md) §6.
 
 ### full-access — exige HITL para *cada ação*
 
@@ -62,6 +66,10 @@ identidade do comando.
 - Mudanças no `AGENTS.md` — sempre via PR.
 - Adição/promoção a `Knowledge Base` — sempre via ADR/PR (mitigação de
   memory poisoning).
+- **Ação `full-access` dentro de um dynamic workflow** (subagente que faz
+  `git push`, deploy, rede fora do allowlist) — o workflow **pausa e pede
+  HITL por ação**. Workflow **não eleva privilégio**: orquestrar por código
+  não dispensa o gate.
 
 ## 4. Hard rules transversais (aplicam-se a todos os tiers)
 

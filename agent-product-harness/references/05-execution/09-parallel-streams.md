@@ -17,6 +17,15 @@
 Se qualquer condição falhar, **não paralelize.** Single-agent linear é mais
 rápido em escopos pequenos.
 
+> **Forma estática vs. dinâmica.** O briefing-padrão deste doc (§5) é a forma
+> **estática** — você instrui cada sub-agente manualmente. Quando há **≥3
+> streams** e o runtime expõe spawn programável, a coordenação pode virar um
+> **dynamic workflow** (orquestração executável, resumível, com roteamento de
+> modelo): mesma `<story-id>-analysis.md` como entrada, mas a coordenação de
+> §6 vira código persistido e aprovado no Gate 1. Ver
+> [`../12-harness-evolution/01-dynamic-workflows.md`](../12-harness-evolution/01-dynamic-workflows.md).
+> O default continua sendo a forma estática.
+
 ---
 
 ## 2. Streams comuns por camada

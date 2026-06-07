@@ -45,6 +45,20 @@ this project adheres to a semver-ish scheme at the **skill** level — see
   - Campos `quality:` no template de módulo do CodeMap; `validate.sh` #14
     avisa quando faltam.
   - `SKILL.md` §D passo 7, §C (refs 14–16), §F (3 novos scripts).
+- **Dynamic Workflows — orquestração como código gerado** (artigo *"A
+  harness for every task"* + Pan et al. 2026 *NLAH* / Seong et al. 2026 /
+  Ning et al. 2026). A orquestração pode virar artefato executável gerado
+  por tarefa (roteamento de modelo, isolamento por worktree, estado
+  resumível), **sob governança**: default estático, contrato de 6
+  ingredientes, persistido como artefato, aprovado no Gate 1, sem elevar
+  privilégio. Evolution Agent autônomo permanece em v1.0. Change Contract:
+  [`kaizen/harness-retro-03-dynamic-workflows.md`](agent-product-harness/kaizen/harness-retro-03-dynamic-workflows.md).
+  - `references/12-harness-evolution/01-dynamic-workflows.md` (novo conceito).
+  - `references/05-execution/16-dynamic-workflow-template.md` (novo template).
+  - Novo princípio **P13** em `00-architecture-and-flow.md` (Pan et al. 2026).
+  - `SKILL.md` (Quick Reference, §C ref 18, §D passo 3 gate de decisão).
+  - `09-parallel-streams.md`, `11-telemetry-protocol.md`
+    (`subagent_dispatched` `tipo: workflow`), `12-permission-tiers.md`.
 
 ---
 
