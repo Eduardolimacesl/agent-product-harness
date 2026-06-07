@@ -24,7 +24,7 @@ Tudo orientado a um objetivo: **delegar com segurança partes do trabalho a agen
 
 ## 2. Princípios arquiteturais
 
-Doze princípios sustentam todas as decisões deste harness. Quando algo parecer arbitrário, é porque deriva de um destes. P1–P5 são os fundamentos originais; P6–P9 vêm da análise Zhou et al. 2026 (externalização cognitiva); P10–P11 vêm da análise Li et al. 2025 (DeepCode); P12 vem da análise Ning et al. 2026 (Code as Agent Harness).
+Treze princípios sustentam todas as decisões deste harness. Quando algo parecer arbitrário, é porque deriva de um destes. P1–P5 são os fundamentos originais; P6–P9 vêm da análise Zhou et al. 2026 (externalização cognitiva); P10–P11 vêm da análise Li et al. 2025 (DeepCode); P12 vem da análise Ning et al. 2026 (Code as Agent Harness); P13 vem de Pan et al. 2026 (Natural-Language Agent Harnesses).
 
 ### P1 — Documento antes de código
 
@@ -73,6 +73,10 @@ Quando o agente está "perdido", a resposta default não é dar mais contexto ne
 ### P12 — As quatro propriedades-alvo (Ning et al. 2026, §5.2.7)
 
 Todo componente do harness — template, script, regra, ritual — serve a pelo menos uma de quatro propriedades: **executável**, **inspecionável**, **stateful**, **governado**. Componente que não serve a nenhuma é candidato a remoção (corolário do P6). As quatro propriedades funcionam como checklist na auto-revisão semestral do harness.
+
+### P13 — A orquestração pode ser código gerado (Pan et al. 2026)
+
+A lógica de controle do harness — quem spawna o quê, com qual modelo, em qual isolamento — pode ser externalizada como **artefato executável gerado por tarefa** (*dynamic workflow*), não só prescrita em prosa. Mas dinamismo só é admitido **sob governança**: o workflow gerado expõe os ingredientes de um harness (contracts, roles, stages, adapters, state, failure taxonomy), é persistido como artefato, aprovado no Gate 1 e **não eleva privilégio**. O default permanece estático (corolário do P6: orquestração dinâmica custa coordenação e auditoria). Detalhe em [`12-harness-evolution/01-dynamic-workflows.md`](12-harness-evolution/01-dynamic-workflows.md).
 
 ---
 
@@ -592,7 +596,9 @@ falsificação, rollback. Detalhe em
 [`12-harness-evolution/00-change-contract.md`](12-harness-evolution/00-change-contract.md).
 **Evolution Agent autônomo** (CaH §3.5.2) — meta-agente que muta o harness
 sozinho a partir da telemetria — é visão de v1.0+, depois de a telemetria
-acumular dados; v0.3 fica no contrato manual.
+acumular dados; v0.3 fica no contrato manual. O **substrato de execução** desse
+meta-agente é o *dynamic workflow* (Seong et al. 2026, *Harness Evolution
+Loop*); a ponte está em [`12-harness-evolution/01-dynamic-workflows.md`](12-harness-evolution/01-dynamic-workflows.md) §9 — até v1.0, dynamic workflows operam como substrato manual/HITL.
 
 ---
 

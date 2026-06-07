@@ -44,7 +44,7 @@ os eventos exceto `bootstrap`.
 | `plan_approved` | Humano aprovou Plan Artifact | `tentativa` |
 | `plan_rejected` | Humano rejeitou Plan Artifact | `tentativa`, `motivo` |
 | `gate_failed` | typecheck/lint/test/e2e falhou em um passo | `gate` (`typecheck\|lint\|test\|e2e\|smoke`), `n_tentativa` |
-| `subagent_dispatched` | Subagente iniciado | `tipo` (`browser\|paralelo\|worktree`), `objetivo` |
+| `subagent_dispatched` | Subagente iniciado | `tipo` (`browser\|paralelo\|worktree\|workflow`), `objetivo` |
 | `human_intervention` | Humano interveio (correção, aprovação extra, escalação) | `tipo` (`approval\|correction\|escalation`), `tier` (ver H2-001) |
 | `story_closed` | Story fechou em done/cancelled | `status_final`, `tokens_aprox`, `custo_aprox`, `duracao_min` |
 | `spec_drift_detected` | Protocolo de Spec Drift disparou | `severidade`, `tipo_drift` |

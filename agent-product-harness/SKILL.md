@@ -202,6 +202,7 @@ Answer using the references, in this priority order:
 15. [`references/05-execution/14-done-gate.md`](references/05-execution/14-done-gate.md) — pass-state gating: `done` é transição verificada, não manual.
 16. [`references/05-execution/15-evaluator-rubric.md`](references/05-execution/15-evaluator-rubric.md) — rubrica de avaliação + Quality Document por módulo.
 17. [`references/00-paper-analysis.md`](references/00-paper-analysis.md) — for "why does the harness do X?" questions about gaps and rationale.
+18. [`references/12-harness-evolution/01-dynamic-workflows.md`](references/12-harness-evolution/01-dynamic-workflows.md) — dynamic workflows (orquestração como código gerado): quando gerar, contrato NLAH, tiers, ponte com o Evolution Agent.
 
 Quote the relevant section. Do not paraphrase principles — they are deliberate.
 
@@ -240,6 +241,19 @@ Before loading the story:
    per [`references/04-sprints/03-story-analysis-template.md`](references/04-sprints/03-story-analysis-template.md)
    and follow [`references/05-execution/09-parallel-streams.md`](references/05-execution/09-parallel-streams.md).
    If no, single-agent linear is the default.
+   **Dynamic workflow gate:** only when there are **≥3 orthogonal streams**
+   (or the task is a non-coding family — research / security / code-review /
+   agent-team) **and** the runtime exposes programmable subagent spawning,
+   consider generating a **dynamic workflow** (executable orchestration:
+   per-subagent model routing + worktree isolation + resumable state). It
+   must expose the 6 NLAH ingredients, be **persisted as an artifact**
+   (`<story-id>-workflow.{js,md}`) and approved at Gate 1 like a Plan
+   Artifact — it **does not** elevate privilege (`full-access` stays
+   HITL-per-action). Default stays static. Trigger words (`ultracode`) do
+   not bypass this gate. See
+   [`references/12-harness-evolution/01-dynamic-workflows.md`](references/12-harness-evolution/01-dynamic-workflows.md)
+   and the template at
+   [`references/05-execution/16-dynamic-workflow-template.md`](references/05-execution/16-dynamic-workflow-template.md).
 4. **Gate 1 mandatory.** Produce a **Plan Artifact** following the template at
    [`references/05-execution/06-plan-artifact-template.md`](references/05-execution/06-plan-artifact-template.md).
    Before submitting, confirm the checklist:
