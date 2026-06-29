@@ -59,7 +59,7 @@ O que **não pode quebrar** depois da mudança. Lista típica:
   pelos mesmos motivos.
 - Numeração de princípios em `00-architecture-and-flow.md` §2 segue contígua.
 - Hard rules de sandbox seguem aplicadas.
-- Telemetria emite os 7 tipos de evento canônicos.
+- Telemetria emite todos os tipos de evento canônicos do schema (sem remover nenhum existente).
 
 Cite as que **sua** mudança poderia afetar; não copie a lista inteira.
 

@@ -108,7 +108,8 @@ A emissão NÃO é um passo novo — é side-effect de passos que já existem:
 | §D passo 5 (typecheck/lint/test falha) | `gate_failed` |
 | §D passo 3 / passo 5 (subagente iniciado) | `subagent_dispatched` |
 | §D passo 8 (human review com fix solicitado) | `human_intervention` |
-| §D passo 10 (status: done) | `story_closed` **e** `iteration_outcome` (se Final Artifact §5 preenchido) |
+| §D passo 9 (Causal Record escrito) | `iteration_outcome` (emitido pelo agente; semântico) |
+| §D passo 10 (status: done) | `story_closed` (automático pelo `close-story.sh`) |
 | §H passo 4 (drift report criado) | `spec_drift_detected` |
 
 ## 5. Como emitir
@@ -156,7 +157,7 @@ N eventos) e **confound ratio** (média de `confounds_suspected_n`).
 ## 9. Anti-padrões
 
 - ❌ Emitir eventos com `event: "info"` ou similar. Tipo desconhecido =
-  evento perdido. Use um dos 7.
+  evento perdido. Use um dos tipos canônicos do schema (§3).
 - ❌ Colocar prompt cru ou trecho de código em `data`. Estruturado, curto.
 - ❌ Usar telemetria como substituto do `docs/memory/execution/*.md` —
   são camadas diferentes. Cada uma resolve um problema.
