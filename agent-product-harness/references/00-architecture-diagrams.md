@@ -16,6 +16,7 @@
 
 ## Índice
 
+0. [Processo completo (visão única end-to-end)](#0-processo-completo-visão-única-end-to-end)
 1. [Visão de componentes (3 planos)](#1-visão-de-componentes)
 2. [Diagrama de classe — entidades de artefato](#2-diagrama-de-classe--entidades-de-artefato)
 3. [Diagrama de classe — runtime e agentes](#3-diagrama-de-classe--runtime-e-agentes)
@@ -32,6 +33,77 @@
 14. [Fluxo — telemetria e evolução do harness](#14-fluxo--telemetria-e-evolução-do-harness)
 15. [Matriz de permissão (tiers)](#15-matriz-de-permissão-tiers)
 16. [Glossário de entidades](#16-glossário-de-entidades)
+
+---
+
+## 0. Processo completo (visão única end-to-end)
+
+Uma única vista do processo de produção do software sob o harness: as 8 fases
+(cada seta é um gate com `_summary.md`), o loop de execução por story com os
+dois gates humanos, as três camadas de memória persistente e o loop de
+evolução do próprio harness alimentado por telemetria. Os demais diagramas
+(§1–§16) dão o zoom em cada parte.
+
+```mermaid
+flowchart TB
+    start([💡 Ideia / dor de usuário]) --> PH
+
+    subgraph PH["FASES DE PRODUÇÃO — cada seta é um gate + _summary.md"]
+        direction LR
+        D["1 Discovery\nbrief + canvas"] --> P["2 PRD\nPRD + glossário"]
+        P --> DF["2.5 Design\nFoundations\ntokens (se UI)"]
+        DF --> S["3 Spec\nTech Spec + ADRs"]
+        S --> SP["4 Sprint Plan\nstories + DoR"]
+    end
+
+    PH --> EXLOOP
+
+    subgraph EXLOOP["5 EXECUÇÃO — por story (sessão nova, contexto limpo)"]
+        direction TB
+        boot["bootstrap mínimo\n(AGENTS.md + spec-fetch + ADRs + story)"] --> plan["Plan Artifact"]
+        plan --> g1{"Gate 1\nhumano aprova plano?"}
+        g1 -->|rejeita| plan
+        g1 -->|aprova| impl["implementa passo a passo\ntypecheck + lint + test\n+ browser subagent se UI"]
+        impl --> fin["Final Artifact\nEvidence Bundle + Causal Record"]
+        fin --> g2{"Gate 2\nhumano revisa diff?"}
+        g2 -->|pede fix| impl
+        g2 -->|aprova + merge| done["close-story.sh\n(Done Gate: gates verdes → done)"]
+    end
+
+    EXLOOP --> T["6 Testes (transversal)\nsuíte E2E + budgets"]
+    T --> DEP["7 Deploy\ncanário 10% → 100% + smoke"]
+    DEP --> prod([🚀 Produção])
+
+    subgraph MEM["MEMÓRIA — persiste entre sessões (Camada 4 zera)"]
+        direction LR
+        KB[("Camada 1\nKnowledge Base")]
+        REPO[("Camada 2\nAGENTS.md + docs/")]
+        LOGS[("Camada 3\n_summary + execution traces")]
+    end
+
+    boot -. "lê recorte mínimo" .-> REPO
+    boot -. "recall→recognition" .-> KB
+    done -. "escreve trace bruto" .-> LOGS
+    done -. "padrão aprovado (via PR)" .-> KB
+
+    done -. "story_closed + iteration_outcome" .-> TEL[("telemetry.jsonl")]
+    g1 -. "plan_submitted/approved/rejected" .-> TEL
+    impl -. "gate_failed" .-> TEL
+    TEL --> REP["telemetry-report.sh\n(plan-rejection · regression · confound ratio)"]
+    REP --> CC{"sintoma\nrecorrente?"}
+    CC -->|não| stable["harness estável"]
+    CC -->|sim| EVO["Change Contract → PR → harness evolui"]
+    EVO -. "muda as regras de" .-> PH
+
+    classDef phase fill:#eef,stroke:#447
+    classDef gate fill:#ffe,stroke:#aa4
+    classDef mem fill:#efe,stroke:#4a4
+    classDef term fill:#fef,stroke:#a4a
+    class D,P,DF,S,SP,T,DEP phase
+    class g1,g2,CC gate
+    class KB,REPO,LOGS,TEL mem
+    class start,prod term
+```
 
 ---
 
