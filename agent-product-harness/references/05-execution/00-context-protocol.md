@@ -10,6 +10,7 @@
 2. **Camadas, não monólitos.** Memória global vs. memória da fase vs. memória da story. Nunca misturar.
 3. **Source of truth ≠ context window.** Os documentos no repositório são a verdade. A janela de contexto é só o recorte da vez.
 4. **Limpar entre fases é obrigatório**, não opcional.
+5. **Sumário é índice, não substituto.** `_summary.md` aponta para os traces brutos — não comprime-os a ponto de impedir diagnóstico (Lee et al. 2026, Tabela 3: o proposer com acesso a traces brutos via filesystem atinge 50.0 de mediana vs. 34.9 quando só vê sumários — sumarizar agressivamente apaga o sinal diagnóstico).
 
 ---
 
@@ -54,7 +55,17 @@
 - ✅ Resumo final de cada sessão de execução (template abaixo)
 - ✅ Decisões tomadas durante implementação que não viraram ADR formal
 - ✅ Notas para o próximo agente que pegar a story
-- ❌ Logs crus de tool calls (pesados, descartáveis)
+- ✅ **Execution traces preservados** em `docs/memory/execution/<YYYY-MM-DD>-<story-id>.md` — o `_summary.md` da fase indexa esses arquivos via §"Trace Index"; jamais os apaga.
+- ❌ Logs crus de tool calls em escala de prompt-completion (pesados, descartáveis) — mas o resumo de cada sessão (hipótese, desvios, decisões) **fica preservado** como trace consultável.
+
+> **Por que preservar traces brutos:** Lee et al. 2026 (Meta-Harness §3,
+> Tabela 3) mostra empiricamente que proposers de harness operando só com
+> sumário comprimido atingem 34.9 de mediana, enquanto os com filesystem
+> acessível (raw traces) atingem 50.0 — **sumários não recuperam o sinal
+> que descartam**. Aplicado ao nosso harness: a próxima fase pode ler o
+> `_summary.md` para orientação, mas tem direito de fazer `grep`/`cat`
+> nos traces da fase anterior quando o sumário for ambíguo. Nunca apague
+> `docs/memory/execution/<...>.md` para "limpar".
 
 **Camada 4 — Context window:**
 
@@ -74,9 +85,17 @@ Quando uma sessão começa, o agente carrega na seguinte ordem (e nada mais):
 4. docs/spec/01-design-system.md          ← se a story tem UI
 5. ADRs aplicáveis ao módulo da tarefa    ← apenas os relevantes
 6. docs/sprints/<sprint-atual>/<story>.md ← a story em si
-7. docs/memory/<fase>/_summary.md         ← contexto de transição (se aplicável)
+7. docs/memory/<fase>/_summary.md         ← índice de transição (se aplicável)
 8. Os arquivos de código que o plano declara que serão tocados
 ```
+
+> **Passo 7 é índice, não destino.** O `_summary.md` da fase anterior
+> aponta — via §"Trace Index" — para `docs/memory/execution/*.md` e
+> outros artefatos. O agente da fase atual tem direito (e dever, quando
+> o sumário for ambíguo) de inspecionar esses traces brutos via
+> `grep`/`cat`. Carregar só o sumário e nunca os traces é o anti-padrão
+> que Lee et al. 2026 §3 (Tabela 3) mostra empiricamente: comprime sinal
+> diagnóstico necessário para raciocínio causal sobre falhas anteriores.
 
 > **Hierarchical content segmentation** (Li et al. 2025, DeepCode §2.1):
 > para o passo 3, **não** abra o Tech Spec inteiro. Use:
@@ -98,7 +117,7 @@ Quando uma sessão começa, o agente carrega na seguinte ordem (e nada mais):
 - ❌ Discovery (já consolidado no PRD)
 - ❌ Stories de outras sprints
 - ❌ ADRs `superseded` ou `proposed`
-- ❌ Logs de memória de outras fases
+- ❌ Logs de memória de **outras** fases por default (mas a regra acima permite consultar quando o sumário aponta para um trace específico — não "carrega antecipadamente", consulta sob demanda).
 
 ---
 
@@ -156,6 +175,13 @@ Esqueleto mínimo:
 ```
 
 > **Tamanho-alvo:** ≤ 200 linhas. Se passou disso, está consolidando demais — separe.
+>
+> **Sumário é índice, não substituto** (Lee et al. 2026, Tabela 3). Inclua a
+> seção "Trace Index" listando ponteiros para
+> `docs/memory/execution/<YYYY-MM-DD>-<story-id>.md` e outros artefatos
+> brutos consultáveis. O agente da próxima fase usa o sumário para
+> orientação e o trace bruto quando o sumário for ambíguo. Veja template
+> em [`05-phase-summary-template.md`](05-phase-summary-template.md) §9.
 >
 > **Gate de transição:** sem `_summary.md` completo, a próxima fase **não começa**. O agente da fase seguinte recusa avançar e cita o item faltante (veja [`SKILL.md`](../../SKILL.md) §B).
 

@@ -25,6 +25,13 @@
 **Rollback:**
 <!-- como reverter; impacto em produtos já bootstrapados -->
 
+**Alternativas consideradas:**
+<!-- ≥2 propostas distintas que atacariam o mesmo modo de falha, com o
+     motivo concreto pelo qual cada uma foi descartada. "Não fazer nada"
+     não conta. Inspirado em Lee et al. 2026 (Meta-Harness §A.2). -->
+- **Alt A:** <descrição 1 linha> — descartada porque <motivo>
+- **Alt B:** <descrição 1 linha> — descartada porque <motivo>
+
 ---
 
 ## Sumário da mudança

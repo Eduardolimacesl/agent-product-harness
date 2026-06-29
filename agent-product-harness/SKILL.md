@@ -201,7 +201,8 @@ Answer using the references, in this priority order:
 14. [`references/00-bootstrap-contract.md`](references/00-bootstrap-contract.md) — gate de runnabilidade do bootstrap (esqueleto rodável + 1 teste).
 15. [`references/05-execution/14-done-gate.md`](references/05-execution/14-done-gate.md) — pass-state gating: `done` é transição verificada, não manual.
 16. [`references/05-execution/15-evaluator-rubric.md`](references/05-execution/15-evaluator-rubric.md) — rubrica de avaliação + Quality Document por módulo.
-17. [`references/00-paper-analysis.md`](references/00-paper-analysis.md) — for "why does the harness do X?" questions about gaps and rationale.
+17. [`references/00-paper-analysis.md`](references/00-paper-analysis.md) — for "why does the harness do X?" questions about gaps and rationale (Zhou et al. 2026).
+18. [`references/00-paper-analysis-meta-harness.md`](references/00-paper-analysis-meta-harness.md) — for "why are traces preserved? why Pareto frontier? why iteration_outcome?" (Lee et al. 2026, Meta-Harness).
 
 Quote the relevant section. Do not paraphrase principles — they are deliberate.
 

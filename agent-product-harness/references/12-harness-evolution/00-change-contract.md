@@ -18,7 +18,9 @@ documentação. Precisa de:
 - modo de falsificação (como saber que a mudança piorou),
 - plano de rollback.
 
-Esses são os 6 campos do Change Contract.
+- alternativas consideradas e descartadas (≥2, com motivo de rejeição).
+
+Esses são os 7 campos do Change Contract.
 
 ## 2. Quando é obrigatório
 
@@ -31,7 +33,7 @@ Esses são os 6 campos do Change Contract.
 Em dúvida: classifique como `minor` e preencha. Custo de preencher 6 campos
 é baixo; custo de mutação não-rastreada é alto.
 
-## 3. Os 6 campos
+## 3. Os 7 campos
 
 ### 3.1 Componente modificado
 Qual referência/template/script/regra muda. Caminho relativo a partir da
@@ -72,6 +74,36 @@ Como reverter. Inclui impacto em produtos já bootstrapados — alguns
 artefatos foram copiados (não linkados), então `git revert` no harness
 não basta. Liste o passo extra se necessário.
 
+### 3.7 Alternativas consideradas
+**≥2 propostas distintas** que poderiam atacar o mesmo modo de falha,
+com o motivo concreto pelo qual cada uma foi descartada em favor da
+escolhida. Sem este campo, a mudança parece a única alternativa
+possível — e raramente é.
+
+Inspirado em Lee et al. 2026 (Meta-Harness §A.2), onde o proposer
+registra múltiplos candidatos por iteração e a tabela de "outcomes
+contra baselines" alimenta a próxima decisão. Aqui, a função é a
+mesma em escala humana: evitar que o PR seja avaliado em isolamento
+contra uma única narrativa. Quando o Evolution Agent autônomo (visão
+v1.0) entrar em operação, este campo será o insumo principal: ele lê
+o histórico de Change Contracts e usa `alternatives_considered` para
+não re-propor opções já rejeitadas.
+
+Formato sugerido:
+
+```markdown
+**Alternativas consideradas:**
+
+- **Alt A:** <descrição 1 linha> — descartada porque <motivo concreto, ex.: "exige refactor de validate.sh">
+- **Alt B:** <descrição 1 linha> — descartada porque <motivo concreto, ex.: "quebra invariante de numeração contígua de princípios">
+- (opcional) **Alt C:** ...
+```
+
+**Anti-padrões em §3.7:**
+- ❌ "Não fazer nada" como uma das duas alternativas — não conta, é a baseline implícita.
+- ❌ Duas alternativas que são variações triviais uma da outra (mudar nome de função vs. mudar nome de arquivo) — devem ser **abordagens diferentes**.
+- ❌ Motivo de rejeição "muito complexo" sem dizer o quê é complexo — específico ou não preenche.
+
 ## 4. Onde o contrato vive
 
 Template de PR em
@@ -81,10 +113,14 @@ para forçar use `?template=harness-change.md` na URL do PR.
 
 ## 5. Visão futura (não-escopo de v0.3)
 
-Ning et al. 2026 §3.5.2 prescreve um **Evolution Agent** autônomo que
-detecta sintomas na telemetria, propõe mudanças, escreve o contrato. Isso
-fica para depois — só faz sentido depois de a telemetria (H1-003) acumular
-≥2 sprints de dados reais. Em v0.3, o contrato é preenchido por humano.
+Ning et al. 2026 §3.5.2 e Lee et al. 2026 §3 prescrevem um **Evolution
+Agent** autônomo que detecta sintomas na telemetria, propõe mudanças,
+escreve o contrato. Isso fica para depois — só faz sentido depois de
+a telemetria (H1-003) acumular ≥2 sprints de dados reais. Em v0.3 o
+contrato é preenchido por humano; o campo §3.7 já é a interface para
+quando o Evolution Agent assumir (ele lê alternatives_considered de
+contratos anteriores para evitar re-propor opções rejeitadas, o que
+emula o "filesystem-of-prior-candidates" do Meta-Harness §A.2).
 
 ## 6. Auto-aplicação
 

@@ -22,7 +22,8 @@
         "subagent_dispatched",
         "human_intervention",
         "story_closed",
-        "spec_drift_detected"
+        "spec_drift_detected",
+        "iteration_outcome"
       ]
     },
     "story_id": {
@@ -52,6 +53,33 @@
     {
       "if": { "not": { "properties": { "phase": { "const": "bootstrap" } } } },
       "then": { "required": ["story_id"] }
+    },
+    {
+      "if": { "properties": { "event": { "const": "iteration_outcome" } }, "required": ["event"] },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["outcome", "hypothesis_label", "confounds_suspected_n", "pivot_used"],
+            "properties": {
+              "outcome": { "type": "string", "enum": ["improved", "regressed", "neutral"] },
+              "hypothesis_label": { "type": "string", "maxLength": 80 },
+              "delta_metric": {
+                "type": "object",
+                "required": ["metric", "before", "after"],
+                "properties": {
+                  "metric": { "type": "string" },
+                  "before": { "type": "number" },
+                  "after": { "type": "number" },
+                  "unit": { "type": "string" }
+                }
+              },
+              "confounds_suspected_n": { "type": "integer", "minimum": 0 },
+              "pivot_used": { "type": "boolean" }
+            }
+          }
+        }
+      }
     }
   ]
 }
