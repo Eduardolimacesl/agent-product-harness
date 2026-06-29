@@ -76,7 +76,43 @@ pnpm test:e2e -- <spec>
 |-------|------------|--------------------------------|
 | ... | A/M/B | ... |
 
-## 5. Próximo passo sugerido (1 linha)
+## 5. Causal Record (hipótese, confounds, pivot)
+
+> **Obrigatório.** Lee et al. 2026 (Meta-Harness §A.2) mostra que
+> raciocínio causal sobre falhas anteriores depende de cada candidato
+> registrar **o que se apostou e por quê** — para que iterações futuras
+> consigam isolar a causa quando algo regredir. Sem este bloco, a
+> próxima sprint não consegue distinguir confound de causa real.
+> Mantenha curto: 1–3 linhas por campo.
+
+### 5.1 Hipótese da mudança
+
+> O que esta story aposta que vai mudar no comportamento do sistema, e
+> por quê. Forma sugerida: "Mudança X em Y vai resultar em Z porque W".
+
+- <hipótese em uma frase>
+
+### 5.2 Confounds suspeitos
+
+> Mudanças combinadas neste mesmo diff que, se a métrica regredir,
+> dificultam atribuição. Liste o que está acoplado.
+
+- <ex.: rewrite de prompt + mudança de retry policy no mesmo PR — se a taxa de erro mudar, não dá para saber qual mexeu>
+- <ex.: refactor de schema + alteração de validação — separar em PR distinto na próxima vez>
+- Se nada está confounded: "Mudança isolada — alteração só toca <X>; nenhuma outra dimensão muda neste diff."
+
+### 5.3 Pivot mais seguro se regredir
+
+> Se algum check regredir após merge, qual a versão **aditiva mínima**
+> desta mudança que reduz risco — análogo ao "purely additive
+> modification" da iteração 7 do Meta-Harness §A.2. Preencha mesmo se a
+> métrica não regrediu ainda: vira insumo da próxima story se aparecer
+> regressão.
+
+- <pivot 1: ex.: manter o rewrite de prompt mas reverter retry policy — testar isolado>
+- <pivot 2: ex.: aplicar só a parte aditiva (novo campo opcional) sem tocar comportamento default>
+
+## 6. Próximo passo sugerido (1 linha)
 
 <o que faz sentido fazer a seguir — para alimentar próxima story do sprint>
 ```
@@ -91,6 +127,23 @@ Sem §4.3, "está pronto" vira asserção. Com §4.3 obrigatório, o humano
 revisa o que **falta** — e essa é a leitura que alimenta priorização de
 testes futuros e tornaria o `_summary.md` da Sprint mais honesto.
 
+## Por que Causal Record?
+
+§5 ataca o sintoma central documentado em Lee et al. 2026 (Meta-Harness
+§A.2): quando duas mudanças entram juntas e a métrica piora, é
+impossível atribuir causa sem **um registro explícito da hipótese e do
+que estava acoplado**. O paper mostra o proposer levando 3 iterações
+para isolar um confound (regressões 1 e 2 tinham bugfix diferente mas
+mesma mudança de prompt → o prompt era o problema, não o bugfix). Em
+escala humana, esse custo é maior ainda: 3 sprints depois ninguém
+lembra o que estava no mesmo PR.
+
+§5.3 (pivot mais seguro) opera o achado de que **mudanças aditivas
+tendem a regredir menos** — a iteração 7 vencedora do Meta-Harness foi
+explicitamente "purely additive: gather env snapshot, append to prompt,
+nothing else changes". Pré-comprometer-se com o pivot aditivo antes do
+merge transforma rollback em decisão rápida em vez de pânico.
+
 ## Anti-padrões
 
 - ❌ §4.3 vazia ou "n/a" sem justificativa.
@@ -98,6 +151,12 @@ testes futuros e tornaria o `_summary.md` da Sprint mais honesto.
 - ❌ "Como testar" sem comandos concretos.
 - ❌ Misturar Plan Artifact e Final Artifact no mesmo documento — gates
   diferentes, momentos diferentes.
+- ❌ §5.2 com "nenhum confound" sem ter olhado o diff — se múltiplos
+  arquivos heterogêneos mudaram no mesmo PR, é altamente improvável que
+  não exista nenhum acoplamento; releia o diff.
+- ❌ §5.3 prometendo rollback completo em vez de pivot aditivo — pivot
+  é o **subset mínimo aditivo** que mantém parte do ganho com risco
+  reduzido, não "reverter tudo".
 
 ## Integração com o Done Gate
 

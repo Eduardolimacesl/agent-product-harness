@@ -9,6 +9,8 @@
 #   - gate_failed distribution by gate
 #   - spec drift count
 #   - average story duration (when story_closed has duracao_min)
+#   - iteration outcomes: regression rate + confound ratio + pivots
+#     (Lee et al. 2026, Meta-Harness §A.2)
 #
 # Each line of telemetry.jsonl is one event; see
 # references/05-execution/11-telemetry-protocol.md.
@@ -111,6 +113,36 @@ if command -v jq >/dev/null 2>&1; then
     AVG=$(echo "$DURATIONS" | awk '{ s += $1; n += 1 } END { if (n>0) printf "%.1f", s/n }')
     N=$(echo "$DURATIONS" | wc -l | tr -d ' ')
     echo "Duração média de story (min): $AVG  (n=$N)"
+  fi
+fi
+
+# Iteration outcomes — regression rate + confound ratio
+# (Lee et al. 2026, Meta-Harness §A.2): sinal causal sobre as últimas
+# iterações. Sobe + confound ratio estável → piora real. Sobe + confound
+# ratio sobe → PRs estão acoplando mudanças que deveriam estar isoladas.
+if command -v jq >/dev/null 2>&1; then
+  OUTCOMES=$(echo "$INPUT" | jq -r 'select(.event=="iteration_outcome") | .data.outcome // empty')
+  N_OUT=$(echo "$OUTCOMES" | grep -c . || true)
+  if [[ $N_OUT -gt 0 ]]; then
+    N_REG=$(echo "$OUTCOMES" | grep -c '^regressed$' || true)
+    N_IMP=$(echo "$OUTCOMES" | grep -c '^improved$' || true)
+    N_NEU=$(echo "$OUTCOMES" | grep -c '^neutral$' || true)
+    REG_RATE=$(awk -v r="$N_REG" -v t="$N_OUT" 'BEGIN { printf "%.1f", (r/t)*100 }')
+    CONFOUNDS=$(echo "$INPUT" | jq -r 'select(.event=="iteration_outcome") | .data.confounds_suspected_n // 0')
+    CONF_AVG=$(echo "$CONFOUNDS" | awk '{ s += $1; n += 1 } END { if (n>0) printf "%.2f", s/n; else print "0" }')
+    PIVOT_N=$(echo "$INPUT" | jq -r 'select(.event=="iteration_outcome" and .data.pivot_used==true) | .ts' | wc -l | tr -d ' ')
+    echo
+    echo "Iteration outcomes (n=$N_OUT):"
+    printf "  improved:  %d\n  regressed: %d\n  neutral:   %d\n" "$N_IMP" "$N_REG" "$N_NEU"
+    echo "  regression rate: ${REG_RATE}%"
+    echo "  confound ratio (avg confounds_suspected_n): $CONF_AVG"
+    echo "  pivots aplicados: $PIVOT_N"
+    if awk -v r="$REG_RATE" 'BEGIN { exit !(r > 20) }'; then
+      warn "regression rate > 20% — investigar causas (ver iteration_outcome com outcome=regressed)"
+    fi
+    if awk -v c="$CONF_AVG" 'BEGIN { exit !(c > 1.5) }'; then
+      warn "confound ratio alto (>1.5) — PRs estão acoplando mudanças; considerar splits menores"
+    fi
   fi
 fi
 

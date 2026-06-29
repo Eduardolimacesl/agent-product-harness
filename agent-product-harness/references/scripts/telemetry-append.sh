@@ -13,7 +13,7 @@
 # Event type must be one of:
 #   plan_submitted | plan_approved | plan_rejected | gate_failed |
 #   subagent_dispatched | human_intervention | story_closed |
-#   spec_drift_detected
+#   spec_drift_detected | iteration_outcome
 #
 # Phase must be one of:
 #   bootstrap | discovery | prd | design | spec | sprint | execution |
@@ -47,7 +47,7 @@ if [[ -z "$EVENT" || -z "$PHASE" || -z "$DATA" ]]; then
   exit 2
 fi
 
-VALID_EVENTS="plan_submitted plan_approved plan_rejected gate_failed subagent_dispatched human_intervention story_closed spec_drift_detected"
+VALID_EVENTS="plan_submitted plan_approved plan_rejected gate_failed subagent_dispatched human_intervention story_closed spec_drift_detected iteration_outcome"
 if ! echo " $VALID_EVENTS " | grep -q " $EVENT "; then
   fail "evento inválido: $EVENT"
   echo "Válidos: $VALID_EVENTS" >&2

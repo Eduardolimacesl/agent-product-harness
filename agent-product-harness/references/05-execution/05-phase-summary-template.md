@@ -10,9 +10,19 @@
 
 Resumos de fase resolvem três problemas:
 
-1. **Continuidade entre sessões** — o agente da fase seguinte não relê o histórico de chat; lê o `_summary.md`.
+1. **Continuidade entre sessões** — o agente da fase seguinte não relê o histórico de chat; lê o `_summary.md` **e tem direito de inspecionar os traces brutos que ele indexa** (§9 Trace Index abaixo).
 2. **Auditoria** — o humano consegue, em 2 minutos, saber o que foi decidido sem reabrir tudo.
 3. **Knowledge Base candidata** — o que aparece em `_summary.md` repetidamente vira padrão promovido para a Camada 1.
+
+> **Princípio operacional (Lee et al. 2026, Tabela 3):** `_summary.md` é
+> **índice + ponteiros**, não substituto do trace. Sumário extremamente
+> comprimido apaga sinal diagnóstico — o paper mostra empiricamente uma
+> queda de **15 pontos de mediana** (50.0 → 34.9) quando o proposer de
+> harness só vê sumário em vez de traces brutos. No nosso fluxo, isso se
+> traduz em: o sumário diz o que decidi e aponta onde está o trace; o
+> agente da próxima fase lê o sumário para orientar e abre o trace
+> quando precisa de detalhe causal (por exemplo, "por que essa decisão
+> regrediu na primeira tentativa?").
 
 ---
 
@@ -105,6 +115,24 @@ estão verdes em ambiente limpo (≠ ambiente do agente que implementou).
 ```
 <colar output do smoke, truncado>
 ```
+
+## 9. Trace Index
+
+> **Obrigatório.** Ponteiros para os traces brutos que esta fase produziu.
+> A próxima fase tem direito de fazer `grep`/`cat` nestes arquivos —
+> nunca comprima a ponto de eliminar a consulta possível. (Lee et al.
+> 2026, Tabela 3.)
+
+| Trace | Caminho | O que está lá |
+|-------|---------|---------------|
+| Logs de execução por story | `docs/memory/execution/*.md` | hipótese, desvios do plano, decisões pequenas, comandos, confounds suspeitos |
+| Eventos estruturados | `docs/memory/telemetry.jsonl` | plan_submitted/approved/rejected, gate_failed, iteration_outcome, story_closed |
+| Aprovações HITL | `docs/memory/approvals.jsonl` | full-access decisions, evidências, riscos surfaceados |
+| Drift reports | `docs/sprints/<n>/*-drift.md` | onde a Spec/PRD/ADR contradisse a realidade |
+
+> **Anti-padrão:** apagar `docs/memory/execution/*.md` "para limpar a
+> sprint". A limpeza entre fases é da Camada 4 (context window), não da
+> Camada 3 (logs persistentes). Veja [`00-context-protocol.md`](00-context-protocol.md) §"Limpeza entre fases".
 ```
 
 ---
@@ -135,3 +163,5 @@ estão verdes em ambiente limpo (≠ ambiente do agente que implementou).
 - ❌ Deixar seções vazias "para preencher depois". → ou está pronto, ou não está.
 - ❌ Escrever em prosa narrativa (>200 linhas). → vira ilegível na próxima sessão.
 - ❌ Misturar resumos de múltiplas fases no mesmo arquivo. → 1 arquivo por fase, sempre.
+- ❌ Tratar o `_summary.md` como **substituto** dos traces. → ele é índice + ponteiros (§9 Trace Index). Comprimir até o trace ficar inacessível apaga sinal diagnóstico — empiricamente confirmado em Lee et al. 2026, Tabela 3 (gap de 15 pontos entre sumário-comprimido e trace-acessível).
+- ❌ Excluir `docs/memory/execution/*.md` "para limpar". → a limpeza é do context window (Camada 4), não dos logs persistentes (Camada 3).

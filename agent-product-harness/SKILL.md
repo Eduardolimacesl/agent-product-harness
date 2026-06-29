@@ -201,7 +201,8 @@ Answer using the references, in this priority order:
 14. [`references/00-bootstrap-contract.md`](references/00-bootstrap-contract.md) — gate de runnabilidade do bootstrap (esqueleto rodável + 1 teste).
 15. [`references/05-execution/14-done-gate.md`](references/05-execution/14-done-gate.md) — pass-state gating: `done` é transição verificada, não manual.
 16. [`references/05-execution/15-evaluator-rubric.md`](references/05-execution/15-evaluator-rubric.md) — rubrica de avaliação + Quality Document por módulo.
-17. [`references/00-paper-analysis.md`](references/00-paper-analysis.md) — for "why does the harness do X?" questions about gaps and rationale.
+17. [`references/00-paper-analysis.md`](references/00-paper-analysis.md) — for "why does the harness do X?" questions about gaps and rationale (Zhou et al. 2026).
+18. [`references/00-paper-analysis-meta-harness.md`](references/00-paper-analysis-meta-harness.md) — for "why are traces preserved? why Pareto frontier? why iteration_outcome?" (Lee et al. 2026, Meta-Harness).
 
 Quote the relevant section. Do not paraphrase principles — they are deliberate.
 
@@ -274,7 +275,15 @@ Before loading the story:
    [`references/05-execution/10-codemem-protocol.md`](references/05-execution/10-codemem-protocol.md).
 8. **Pause for human review of the diff** (Gate 2).
 9. Write `docs/memory/execution/<YYYY-MM-DD>-<story-id>.md` per the template
-   (the Evidence Bundle — required by the Done Gate below).
+   (the Evidence Bundle — required by the Done Gate below). Having just
+   written the Final Artifact §5 (Causal Record), **emit
+   `iteration_outcome`** — `close-story.sh` cannot derive it because the
+   outcome/hypothesis are semantic, not mechanical:
+   ```bash
+   bash <skill>/references/scripts/telemetry-append.sh \
+     --event iteration_outcome --story <story-id> --phase execution \
+     --data '{"outcome":"improved|regressed|neutral","hypothesis_label":"<§5.1 tag>","confounds_suspected_n":<§5.2 count>,"pivot_used":<§5.3 true|false>}'
+   ```
 10. **Done Gate (pass-state gating).** Do **not** hand-edit `status: done`.
     Run
     `bash <skill>/references/scripts/close-story.sh <n> <story-id>`. It
@@ -296,7 +305,8 @@ above (not separate steps). See
 | 5 (typecheck/lint/test/e2e fails) | `gate_failed` |
 | 3 or 5 (subagent started) | `subagent_dispatched` |
 | 8 (Gate 2 fix requested) | `human_intervention` |
-| 10 (`status: done`) | `story_closed` |
+| 9 (Causal Record written) | `iteration_outcome` (agent-emitted; semantic) |
+| 10 (`status: done`) | `story_closed` (auto by `close-story.sh`) |
 
 **External skills to chain** (if available in the runtime):
 
@@ -339,7 +349,10 @@ testing / running an already-closed story, register it separately with
 5. Run `pnpm typecheck && pnpm lint && pnpm test:unit`.
 6. Update the original story file with a note: `Bug #<id> corrigido em <PR>`.
 7. Final Artifact + `docs/memory/execution/<YYYY-MM-DD>-<bug-id>.md` (Evidence
-   Bundle), then close via the Done Gate — **do not** hand-edit `done`:
+   Bundle, including the Causal Record §5 — for a bug, §5.1 is the root
+   cause from §2 above and §5.2 names any fix coupled in the same diff).
+   Emit `iteration_outcome` (agent-emitted, as in §D step 9), then close
+   via the Done Gate — **do not** hand-edit `done`:
    `bash <skill>/references/scripts/close-story.sh <current-n> <bug-id>`
    (runs the gates, flips `done`, recomputes progress). See
    [`references/05-execution/14-done-gate.md`](references/05-execution/14-done-gate.md).

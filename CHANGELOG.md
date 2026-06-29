@@ -15,12 +15,71 @@ this project adheres to a semver-ish scheme at the **skill** level — see
 > 07/08, 11/12): fechar três lacunas — bootstrap rodável, pass-state
 > gating do `done`, e avaliação reproduzível por módulo. Change Contract:
 > [`kaizen/harness-retro-02-lhe-alignment.md`](agent-product-harness/kaizen/harness-retro-02-lhe-alignment.md).
+>
+> **+ Alinhamento com Lee et al. 2026 (Meta-Harness, arXiv:2603.28052):**
+> seis mudanças motivadas pela Tabela 3 (raw traces > sumário comprimido),
+> §A.2 (causal reasoning sobre confounds) e Figura 3 (Pareto frontier
+> sobre múltiplos objetivos). Detalhes em
+> [`agent-product-harness/references/00-paper-analysis-meta-harness.md`](agent-product-harness/references/00-paper-analysis-meta-harness.md).
+
+### Added (Meta-Harness alignment)
+
+- **P0-A — Traces raw acessíveis, não só sumário** (Lee et al. 2026,
+  Tabela 3: gap empírico de 15 pts entre sumário comprimido e filesystem
+  com traces). `_summary.md` passa a ser explicitamente **índice +
+  ponteiros**, com §9 "Trace Index" obrigatória; o agente da próxima
+  fase tem direito de fazer `grep`/`cat` em
+  `docs/memory/execution/*.md`. Limpeza entre fases é da Camada 4
+  (context window), não da Camada 3 (logs persistentes).
+  - `references/05-execution/00-context-protocol.md` (princípio 5; bootstrap step 7; anti-padrões)
+  - `references/05-execution/05-phase-summary-template.md` (§9 Trace Index; anti-padrões)
+- **P0-B — Causal Record (Hypothesis + Confounds + Pivot) no Final
+  Artifact** (Lee et al. 2026, §A.2). Nova §5 obrigatória em Gate 2,
+  com 3 campos curtos: `hypothesis`, `confounds_suspected`,
+  `next_iteration_safer_pivot`. Sem este bloco, raciocínio causal sobre
+  regressões é impossível 3 sprints depois — o paper mostra empiricamente
+  o proposer levando 3 iterações para isolar um confound entre
+  prompt-rewrite e bugfix estrutural.
+  - `references/05-execution/06b-final-artifact-template.md`
+- **P1-A — Pareto frontier no Evaluator Rubric** (Lee et al. 2026, §3 e
+  Fig. 3). Adicionadas dimensões `simplicity` e `context_cost` à rubrica;
+  novo campo `quality_dims` no frontmatter dos módulos do CodeMap; novo
+  `pareto_status` (`frontier | dominated | ?`) computado por
+  `quality-report.sh`. Reporta dois blocos complementares: worst-dimension
+  (sinal de alarme) **e** Pareto frontier (trade-off honesto).
+  - `references/05-execution/15-evaluator-rubric.md` (§2.1 nova)
+  - `references/scripts/quality-report.sh` (computa Pareto dominance O(n²))
+- **P1-B — `alternatives_considered` no Change Contract** (Lee et al.
+  2026, §A.2; search-population mindset). 7º campo obrigatório em
+  PRs `minor`/`major` ao harness: ≥2 propostas distintas com motivo
+  concreto de rejeição. Pré-requisito para Evolution Agent autônomo
+  (v1.0) lendo histórico de alternativas para não re-propor.
+  - `references/12-harness-evolution/00-change-contract.md` (§3.7 nova)
+  - `.github/PULL_REQUEST_TEMPLATE/harness-change.md` (campo refletido)
+- **P2-A — Evento `iteration_outcome` em telemetria** (Lee et al. 2026,
+  §3). 9º tipo de evento, emitido com `story_closed` quando o Final
+  Artifact §5 está preenchido. Carrega `outcome`
+  (`improved|regressed|neutral`), `hypothesis_label`, `delta_metric`,
+  `confounds_suspected_n`, `pivot_used`. `telemetry-report.sh` agrega
+  **regression rate** e **confound ratio** — a combinação distingue
+  piora real de "PRs acoplando mudanças".
+  - `references/05-execution/11-telemetry-protocol.md` (§3.1 nova; tabela atualizada)
+  - `references/templates/telemetry-event-schema.json` (allOf com if/then por evento)
+  - `references/scripts/telemetry-append.sh` (whitelist atualizada)
+  - `references/scripts/telemetry-report.sh` (bloco "Iteration outcomes")
+- **P2-B — Portabilidade entre modelos em AGENTS.md §0** (Lee et al.
+  2026, Tabela 6: uma harness única transferiu para 5 modelos held-out
+  com +4.7 pts médios). Adiciona evidência empírica para a regra de
+  declarar **modelo mínimo recomendado** sem amarrar a vendor; reforça
+  que convenções vivem em código/documentação, nunca em prompts
+  hard-coded.
+  - `references/AGENTS.md` (§0)
+- **Documento de análise crítica do paper** —
+  `references/00-paper-analysis-meta-harness.md` documenta as 6
+  mudanças, o que **não** importamos, e relação com Zhou et al.
+  - `SKILL.md` §C Q&A adiciona ref #18.
 
 ### Added
-
-- **Bootstrap Contract — gate de runnabilidade** (lição "init precisa da
-  própria fase"). O bootstrap não fecha só com `docs/` válido: o esqueleto
-  de código tem que bootar e ter ≥1 teste passando antes da primeira story.
   - `references/00-bootstrap-contract.md`
   - `references/scripts/bootstrap-check.sh` (`[--run]`)
   - `validate.sh` #12: se `package.json` existe, exige script `test` + ≥1

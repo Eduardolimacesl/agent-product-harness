@@ -20,6 +20,19 @@ Este harness opera de forma diferente em modelos médios vs. de fronteira
 - **Em modelos de fronteira:** CodeRAG é dispensável; bootstrap mínimo
   + spec-fetch + codemap seletivo basta.
 
+> **Portabilidade entre modelos.** As convenções deste harness (templates,
+> skills, scripts, AGENTS.md) são deliberadamente **escritas em código e
+> documentação versionada**, não amarradas a um modelo específico. Lee et
+> al. 2026 (Meta-Harness, Tabela 6) demonstra empiricamente que uma única
+> harness descoberta para math-retrieval **transferiu para 5 modelos
+> held-out** (GPT-5.4-nano, GPT-5.4-mini, Gemini-3.1-Flash-Lite,
+> Gemini-3-Flash, GPT-OSS-20B) com ganho médio de +4.7 pontos sobre a
+> baseline sem retrieval. Isso valida nossa decisão: declarar **modelo
+> mínimo** (acima), mas não acoplar a um vendor — quando um modelo melhor
+> entrar (Sonnet 5, Gemini 3, GPT-6), o harness não precisa de retrabalho.
+> O custo da portabilidade é manter as convenções em texto/código, nunca
+> em prompts hard-coded a um modelo.
+
 **Modelo usado neste produto:** `<TODO no bootstrap>`
 
 ---
