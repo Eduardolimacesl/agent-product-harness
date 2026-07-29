@@ -21,6 +21,95 @@ this project adheres to a semver-ish scheme at the **skill** level — see
 > §A.2 (causal reasoning sobre confounds) e Figura 3 (Pareto frontier
 > sobre múltiplos objetivos). Detalhes em
 > [`agent-product-harness/references/00-paper-analysis-meta-harness.md`](agent-product-harness/references/00-paper-analysis-meta-harness.md).
+>
+> **+ Alinhamento com Wang et al. 2026 (Harness Handbook, arXiv:2607.13285):**
+> seis mudanças motivadas pela §1 (behavior localization como gargalo),
+> §3.1 (representação L1–L3 + state register `Z`), §3.3.1 (BGPD) e §3.3.3
+> (resync disparado por Δ, com freeze conservador). O paper mede +10,0 e
+> +18,9 pts de win rate de plano com **−12,7% e −8,6%** de tokens de
+> planner. Detalhes e o que **não** trouxemos em
+> [`agent-product-harness/references/00-paper-analysis-handbook.md`](agent-product-harness/references/00-paper-analysis-handbook.md).
+
+### Added (Harness Handbook alignment)
+
+- **HB-1 — Behavior Map: a camada comportamental do CodeMap** (Wang et al.
+  2026, §3.1). O índice de módulos responde "qual a interface deste path";
+  não responde "onde vive o comportamento X" — que é a pergunta que todo
+  pedido de mudança faz. Nova camada L1→L3: `BEHAVIORS.md` (modelo de
+  execução + índice de stages + coverage record), `behaviors/<stage>.md`
+  (card L2 com propósito, gatilho, I/O, casos excepcionais, vizinhos) e
+  entradas L3 com âncora `<path>#<símbolo>` + `anchor_sha` + `status`.
+  Âncora **sem número de linha** de propósito: fingerprint de corpo é
+  invariante a movimentação (§B.4).
+  - `references/05-execution/16-behavior-map-protocol.md` (novo)
+  - `references/templates/codemap/behavior-template.md` (novo)
+  - `templates/docs/memory/codemap/BEHAVIORS.md`, `behaviors/` (novos)
+- **HB-2 — State Register (view `Z`)** (Wang et al. 2026, §3.1, §B.1).
+  Estados que cruzam fronteiras de stage, com `written_by`/`read_by` por
+  stage e invariante obrigatória. É o acoplamento **invisível no grafo de
+  imports** — em Next.js 16 + RSC + Supabase: cache tag/`revalidateTag`,
+  cookie de sessão, política RLS, feature flag, `searchParams`, coluna de
+  status usada como guard. No paper é onde o ganho é maior (requests
+  *Search-Hostile*: +33,3 pts).
+  - `references/05-execution/17-state-register-protocol.md` (novo)
+  - `templates/docs/memory/codemap/state-register.md` (novo)
+- **HB-3 — `graph.json` v2 multicamada + traversal determinístico.** Nós
+  ganham `kind` (`module` \| `behavior` \| `state` \| `file`); arestas ganham
+  `implements`, `reads`, `writes` e o fecho `couples_via_state`.
+  Compatibilidade retroativa preservada (nó de módulo mantém `module`).
+  `behavior-localize.sh` executa os passos 2 e 4 do BGPD; os passos
+  semânticos (1 e 3) e a verificação (5) ficam com o agente — o invariante
+  do paper §B.4 (chamadas de modelo só nos passos semânticos). Nenhum
+  script novo invoca LLM.
+  - `references/scripts/codemap-graph.sh` (schema v2), `references/scripts/behavior-localize.sh` (novo)
+  - `references/scripts/_lib.sh` (parsers compartilhados: `fm_list`, `l3_entries`, `state_blocks`, `module_imports`, `path_to_slug`)
+  - `references/templates/codemap/graph-template.json` (v2)
+- **HB-4 — BGPD como Gate 0 do Plan Artifact** (Wang et al. 2026, §3.3.1).
+  Nova §0 com stages-semente justificados, saída do script colada, âncoras
+  **verificadas na fonte**, candidatos descartados **com motivo** e lacunas
+  declaradas. §3 ganha a coluna **Γ** (`modify`/`add`/`remove`; rename =
+  duas linhas). Corrige uma **circularidade real** do harness anterior: o
+  bootstrap mandava carregar o codemap dos paths que o plano declara, mas o
+  plano é onde os paths são declarados — nada guiava a descoberta inicial.
+  - `references/05-execution/06-plan-artifact-template.md` (§0, coluna Γ, checklist, Gate 1 humano, anti-padrões)
+  - `references/05-execution/06b-final-artifact-template.md` (§2 audita Γ real vs. declarado; nova integração com o Behavior Map)
+  - `references/05-execution/00-context-protocol.md` (bootstrap passos 8–9, antes dos arquivos de código)
+- **HB-5 — Revalidação de âncora, freeze e coverage record** (Wang et al.
+  2026, §3.1 R2 e §B.4). `behavior-sync.sh` é Δ-driven: recalcula o
+  fingerprint do corpo do símbolo (`sha256` normalizado, 8 hex), atualiza
+  `anchor_sha`, marca `status: frozen` no que não resolve e imprime o bloco
+  do coverage record. Propriedade verificada em fixture: mover o símbolo
+  **não** muda o fingerprint; alterar o corpo muda. Congela em vez de
+  adivinhar — e em vez de deletar, porque saber que *havia* comportamento
+  ali é o sinal.
+  - `references/scripts/behavior-sync.sh` (novo)
+  - `references/scripts/validate.sh` (checks 15, 15a, 15b — âncora `active` para arquivo inexistente e referência pendurada `Z`↔card são **fail**; congelada, sem `anchor_sha`, stage vazio e arquivo não reivindicado são **warn**)
+- **HB-6 — P13, diagramas e wiring.**
+  - `references/00-architecture-and-flow.md`: novo **P13 — Localização de comportamento precede planejamento**; §5.2 (Behavior Map como índice comportamental da Camada 2); §6 (Gate 0 no ciclo da story).
+  - `references/00-architecture-diagrams.md`: §17 (grafo multicamada) e §18 (fluxo BGPD + resync), ambos Mermaid; glossário e referências cruzadas atualizados.
+  - `references/00-paper-analysis-handbook.md` (novo — inclui §5 "o que não implementamos", §6 critérios de falsificação e rollback).
+  - `SKILL.md` (§A bootstrap, §B gate Spec→Sprint, §C itens 19–21, §D passo 2b/2/7, §F scripts), `references/README.md`, `references/scripts/README.md`, `references/05-execution/10-codemem-protocol.md`, `templates/docs/memory/codemap/README.md`.
+  - `kaizen/references/Wang et al. - 2026 - Harness Handbook….md` (nota de referência).
+
+### Fixed
+
+- **`frontmatter_get` arrastava o comentário YAML inline.** Um campo
+  documentado no próprio template (ex.: `quality: ?   # A | B | C | D`)
+  devolvia `"?   # A | B | C | D"` em vez de `"?"`. Efeito colateral silencioso:
+  o check 14 do `validate.sh` (módulo sem nota de qualidade) nunca disparava
+  para entradas recém-criadas a partir do template, porque o valor não era
+  igual a `?`. Agora corta em `#` precedido de espaço.
+  - `references/scripts/_lib.sh`
+- **`fm_list` exigia a linha da chave "limpa".** Lista YAML cuja chave tinha
+  comentário inline (`reads_state:   # ids do State Register`) era lida como
+  **vazia**, sem erro — arestas `reads`/`writes` desapareciam do grafo.
+  Agora tolera o comentário.
+  - `references/scripts/_lib.sh`
+- **Guarda contra prose em lista de ids.** `is_valid_id` filtra token que não
+  é slug antes de entrar no fecho `couples_via_state`: um valor com espaço
+  virava N tokens no word-splitting e inflava o grafo (observado: 57 arestas
+  a partir de 1 stage e 1 estado). Token inválido agora vira `warn`.
+  - `references/scripts/_lib.sh`, `codemap-graph.sh`, `behavior-localize.sh`, `validate.sh`
 
 ### Added (Meta-Harness alignment)
 

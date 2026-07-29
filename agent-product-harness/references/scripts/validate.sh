@@ -16,6 +16,11 @@
 # 11. TDD: arquivos em src/domain/** ou src/application/** têm teste
 #     correspondente em tests/unit/ (warning, não fail — só se o projeto
 #     adotou o layout Clean Arch).
+# 15. Behavior Map: âncora L3 active resolve na fonte (fail se não), entrada
+#     frozen / sem anchor_sha / stage vazio (warn).
+# 15a. State Register ↔ cards de stage: consistência bidirecional (fail se
+#     referência pendurada — o passo 2 do BGPD confia nela).
+# 15b. Coverage record: arquivo público não reivindicado por stage (warn).
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=_lib.sh
@@ -357,6 +362,127 @@ if [[ -d docs/memory/codemap/modules ]]; then
     fi
   done < <(find docs/memory/codemap/modules -maxdepth 1 -name '*.md' 2>/dev/null)
   [[ $Q_MISSING -eq 0 ]] && ok "codemap: todos os módulos têm nota de qualidade"
+fi
+
+# 15. Behavior Map — integridade das âncoras L3 e do State Register.
+# Regra R2 do Harness Handbook (Wang et al. 2026, arXiv:2607.13285 §3.1): toda
+# entrada L3 `active` tem de resolver na fonte atual. Âncora apontando para
+# arquivo inexistente é FAIL (o Behavior Map estaria mentindo para o BGPD);
+# entrada `frozen` é WARN (registro honesto aguardando refresh).
+# Protocolos: references/05-execution/16-behavior-map-protocol.md e 17-…
+BEHAVIORS_DIR="docs/memory/codemap/behaviors"
+if [[ -d "$BEHAVIORS_DIR" ]]; then
+  A_TOTAL=0; A_BROKEN=0; A_FROZEN=0; A_NOSHA=0
+  STAGES_EMPTY=0
+  declare -A VAL_KNOWN_STAGES=()
+  declare -A VAL_STAGE_STATES=()
+  declare -A VAL_CLAIMED=()
+
+  while IFS= read -r card; do
+    [[ -z "$card" ]] && continue
+    stage=$(frontmatter_get "$card" stage)
+    [[ -z "$stage" ]] && stage=$(basename "$card" .md)
+    is_placeholder "$stage" && continue
+    VAL_KNOWN_STAGES["$stage"]=1
+    for key in reads_state writes_state; do
+      while IFS= read -r sid; do
+        [[ -z "$sid" ]] && continue
+        is_placeholder "$sid" && continue
+        is_valid_id "$sid" || { warn "$card: token inválido em $key: '$sid'"; continue; }
+        VAL_STAGE_STATES["$stage|$sid"]=1
+      done < <(fm_list "$card" "$key")
+    done
+
+    ACTIVE_IN_STAGE=0
+    while IFS= read -r line; do
+      [[ -z "$line" ]] && continue
+      IFS='|' read -r unit anchor astatus <<<"$line"
+      is_placeholder "$unit" && continue
+      is_placeholder "$anchor" && continue
+      A_TOTAL=$((A_TOTAL + 1))
+      apath="${anchor%%#*}"
+      VAL_CLAIMED["$apath"]=1
+      if [[ "$astatus" != "active" ]]; then
+        A_FROZEN=$((A_FROZEN + 1))
+        [[ $A_FROZEN -le 5 ]] && warn "Behavior Map: âncora congelada $stage/$unit → $anchor (rode behavior-sync.sh)"
+        continue
+      fi
+      ACTIVE_IN_STAGE=$((ACTIVE_IN_STAGE + 1))
+      if [[ ! -f "$apath" ]]; then
+        A_BROKEN=$((A_BROKEN + 1))
+        fail_check "Behavior Map: âncora active aponta para arquivo inexistente — $stage/$unit → $anchor"
+        continue
+      fi
+      sha=$(awk -v u="$unit" '
+        $0 ~ "^-[[:space:]]+id:" { cur = $0; gsub(/[`"]/, "", cur); sub(/^-[[:space:]]+id:[[:space:]]*/, "", cur); gsub(/^[[:space:]]+|[[:space:]]+$/, "", cur) }
+        cur == u && /^[[:space:]]+anchor_sha:/ { v = $0; sub(/^[[:space:]]+anchor_sha:[[:space:]]*/, "", v); gsub(/[`"]/, "", v); gsub(/^[[:space:]]+|[[:space:]]+$/, "", v); print v; exit }
+      ' "$card")
+      if is_placeholder "$sha"; then
+        A_NOSHA=$((A_NOSHA + 1))
+        [[ $A_NOSHA -le 5 ]] && warn "Behavior Map: $stage/$unit sem anchor_sha — rode behavior-sync.sh --write"
+      fi
+    done < <(l3_entries "$card")
+
+    if [[ $ACTIVE_IN_STAGE -eq 0 ]]; then
+      STAGES_EMPTY=$((STAGES_EMPTY + 1))
+      warn "Behavior Map: stage '$stage' sem nenhuma âncora active — invisível para o BGPD"
+    fi
+  done < <(find "$BEHAVIORS_DIR" -maxdepth 1 -name '*.md' 2>/dev/null | sort)
+
+  if [[ $A_BROKEN -eq 0 && $A_TOTAL -gt 0 ]]; then
+    ok "Behavior Map: $A_TOTAL âncora(s) L3, nenhuma apontando para arquivo inexistente"
+  fi
+
+  # 15a. State Register ↔ frontmatter dos stages: consistência bidirecional.
+  # Referência pendurada é FAIL: o passo 2 do BGPD confia nela para expandir.
+  SR="docs/memory/codemap/state-register.md"
+  if [[ -f "$SR" ]]; then
+    SR_DANGLING=0
+    declare -A SR_SEEN=()
+    while IFS= read -r line; do
+      [[ -z "$line" ]] && continue
+      IFS='|' read -r sid skind sloc swb srb <<<"$line"
+      is_placeholder "$sid" && continue
+      [[ -z "$skind" ]] && warn "State Register: '$sid' sem 'kind'"
+      for stage in ${swb//,/ } ${srb//,/ }; do
+        [[ -z "$stage" ]] && continue
+        is_placeholder "$stage" && continue
+        is_valid_id "$stage" || { warn "State Register: '$sid' tem token inválido: '$stage'"; continue; }
+        [[ -n "${SR_SEEN[$sid|$stage]:-}" ]] && continue
+        SR_SEEN["$sid|$stage"]=1
+        if [[ -z "${VAL_KNOWN_STAGES[$stage]:-}" ]]; then
+          warn "State Register: '$sid' cita stage '$stage' sem card em $BEHAVIORS_DIR"
+          continue
+        fi
+        if [[ -z "${VAL_STAGE_STATES[$stage|$sid]:-}" ]]; then
+          SR_DANGLING=$((SR_DANGLING + 1))
+          fail_check "State Register: '$sid' cita '$stage', mas o card de '$stage' não declara '$sid' em reads_state/writes_state"
+        fi
+      done
+    done < <(state_blocks "$SR")
+    [[ $SR_DANGLING -eq 0 ]] && ok "State Register: referências consistentes com os cards de stage"
+  elif [[ ${#VAL_KNOWN_STAGES[@]} -gt 0 ]]; then
+    warn "$SR ausente — sem a view Z o passo 2 do BGPD não recupera acoplamento por estado"
+  fi
+
+  # 15b. Coverage record (Y): arquivo público não reivindicado por nenhum stage.
+  # Warn — o paper exige que fique visível, não que bloqueie (§A.2.2).
+  UNCLAIMED=0
+  for inc in 'src/domain/' 'src/application/' 'src/contracts/'; do
+    [[ -d "$inc" ]] || continue
+    while IFS= read -r f; do
+      [[ -z "$f" ]] && continue
+      case "$f" in *.test.ts|*.spec.ts|*.d.ts|*__fixtures__*) continue ;; esac
+      [[ -n "${VAL_CLAIMED[$f]:-}" ]] && continue
+      UNCLAIMED=$((UNCLAIMED + 1))
+      [[ $UNCLAIMED -le 5 ]] && warn "Behavior Map: $f não é reivindicado por nenhum stage (coverage record, BEHAVIORS.md §3)"
+    done < <(find "$inc" -type f \( -name '*.ts' -o -name '*.tsx' \) 2>/dev/null | sort)
+  done
+  [[ $UNCLAIMED -gt 5 ]] && warn "… e mais $((UNCLAIMED - 5)) arquivo(s) não reivindicado(s)"
+
+  if [[ ! -f docs/memory/codemap/BEHAVIORS.md ]]; then
+    warn "docs/memory/codemap/BEHAVIORS.md (L1) ausente — o BGPD não tem ponto de entrada"
+  fi
 fi
 
 echo

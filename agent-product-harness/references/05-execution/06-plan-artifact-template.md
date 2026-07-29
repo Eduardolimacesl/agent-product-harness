@@ -35,6 +35,52 @@ Para tarefas menores (1-2 arquivos, refactor mecânico, fix isolado), o Plan Art
 
 ---
 
+## 0. Localização de comportamento (BGPD)
+
+> **Gate 0.** Onde o comportamento vive, *antes* de decidir o que editar.
+> Um pedido descreve **o que** deve mudar; o repositório é organizado por
+> arquivo e módulo. Recuperar esse mapeamento é o passo que a §3 pressupõe
+> e que, sem esta seção, ninguém faz explicitamente.
+> Protocolo: [`16-behavior-map-protocol.md`](16-behavior-map-protocol.md) §5.
+
+**0.1 Stages-semente** (passo 1 — leitura de `docs/memory/codemap/BEHAVIORS.md`):
+
+| Stage | Por que casa com o pedido |
+|-------|---------------------------|
+| `inspection-approve` | a story muda a regra de prazo da aprovação |
+
+**0.2 Expansão determinística** (passos 2 e 4 — saída de
+`behavior-localize.sh <stage-id>…`, colada, não reescrita):
+
+```text
+<cole a saída do script>
+```
+
+**0.3 Âncoras verificadas** (passo 5 — você abriu o arquivo e confirmou):
+
+| Âncora | Verificada? | Relevante ao pedido porque |
+|--------|-------------|----------------------------|
+| `src/domain/inspections/inspection.ts#approve` | sim | contém o guard de prazo |
+| `app/(app)/inspections/actions.ts#approveAction` | sim | propaga o erro para a UI |
+
+**0.4 Candidatos descartados** (o que o script trouxe e você excluiu — com
+motivo; descarte sem motivo é o modo de falha desta seção):
+
+| Candidato | Motivo do descarte |
+|-----------|--------------------|
+| `dashboard-metrics` | lê a tag de cache mas não depende da regra de prazo |
+
+**0.5 Lacunas de localização** (âncora `frozen`, stage sem card, arquivo
+não reivindicado — o que você **sabe** que está cego para):
+
+- <item, ou "nenhuma">
+
+> Se `docs/memory/codemap/behaviors/` ainda não existe no produto, declare
+> `Behavior Map ausente` aqui e liste como localizou os sites (grep, leitura
+> da Tech Spec). O primeiro Behavior Map nasce na fase Spec; um produto que
+> chegou à execução sem ele carrega **harness debt** — registre no log de
+> execução da story.
+
 ## 1. Objetivo da sessão (1 frase)
 
 <o que esta sessão entrega; sem rodeios>
@@ -49,12 +95,21 @@ Para tarefas menores (1-2 arquivos, refactor mecânico, fix isolado), o Plan Art
 
 ## 3. Arquivos que pretendo tocar
 
-| Arquivo | Operação | Razão |
-|---------|----------|-------|
-| `app/(app)/inspecoes/page.tsx` | criar | tela de listagem (US-02) |
-| `lib/db/schema/inspecoes.ts` | criar | tabela + tipo |
-| `migrations/<timestamp>_inspecoes.sql` | criar | migration |
-| ... | ... | ... |
+> Coluna **Γ** = declaração de ação (`modify` \| `add` \| `remove`). Um
+> rename é **duas** linhas: um `remove` e um `add`. Essa declaração é o que
+> permite auditar, no Gate 2, se a execução seguiu o plano — o diff é o
+> registro factual, Γ é a intenção declarada.
+>
+> Toda linha `modify`/`remove` referencia uma **âncora verificada da §0.3**.
+> Linha sem âncora é `add` (arquivo novo) ou precisa de justificativa
+> explícita — caso contrário você está editando onde não localizou.
+
+| Arquivo | Γ | Âncora (§0.3) | Razão |
+|---------|---|---------------|-------|
+| `src/domain/inspections/inspection.ts` | modify | `#approve` | regra de prazo (US-02) |
+| `app/(app)/inspecoes/page.tsx` | add | — (novo) | tela de listagem (US-02) |
+| `migrations/<timestamp>_inspecoes.sql` | add | — (novo) | migration |
+| `lib/legacy/aprovacao.ts` | remove | `#aprovar` | substituído pelo domínio |
 
 > ≥ 3 arquivos? confirma a obrigatoriedade do gate. Se < 3 e nenhuma outra condição se aplica, considere se o artefato é necessário.
 
@@ -134,6 +189,13 @@ Se um passo de domínio/aplicação **não** segue red-green-refactor, justifiqu
 
 O agente revisa **antes** de pedir aprovação:
 
+- [ ] **Gate 0 preenchido** (§0): stages-semente justificados, saída de
+  `behavior-localize.sh` colada, **âncoras verificadas na fonte**,
+  candidatos descartados com motivo, lacunas declaradas. "Não usei o
+  Behavior Map" é resposta válida **só** com a declaração de ausência
+  da §0 — nunca por omissão.
+- [ ] **Toda linha `modify`/`remove` da §3 aponta para âncora da §0.3.**
+  Se não aponta, você está editando onde não localizou.
 - [ ] **Lista de arquivos** real (não "vou ver e descubro"). Se não consegue listar, falta investigação.
 - [ ] **Justificativa** por arquivo. Se "não sei por que vou tocar", não toca.
 - [ ] **Subagentes** declarados com briefing — ou registro explícito de "nenhum".
@@ -151,6 +213,8 @@ Se algum desses bate como vazio sem justificativa, o agente **refaz o plano** an
 
 | Verificação | Se falhar |
 |-------------|-----------|
+| §0 mostra **onde** o comportamento vive, com âncora verificada? | Rejeitar. Plano sem localização é chute com formatação boa. |
+| Os candidatos descartados foram descartados por motivo, não por conveniência? | Pedir §0.4 novamente — descarte silencioso é como se perde o site espalhado. |
 | Lista de arquivos é coerente com a story? | Rejeitar e pedir replanejamento. |
 | ADR está em dia (ou foi adicionado como passo 0)? | Bloquear até ADR existir. |
 | Riscos foram pensados ou são pro forma? | Pedir para refazer seção 8. |
@@ -164,6 +228,14 @@ Se aprovado: humano responde "aprovado" + qualquer ajuste pontual. Agente prosse
 ## Anti-padrões
 
 - ❌ "Vou começar e depois ajusto o plano." → não. Plano vem antes do código.
+- ❌ §0 preenchida com a lista de arquivos que você já ia tocar, de trás para
+  frente. Localização é o passo que **descobre** os arquivos; se você já
+  sabia, diga como soube (§0.4 existe para isso).
+- ❌ Citar âncora com `status: frozen` como site de edição. Congelada
+  significa que não revalida — rode `behavior-sync.sh` antes.
+- ❌ §0.3 sem ter aberto o arquivo. "A âncora está `active`" não é
+  verificação; `active` diz que resolvia no último sync, não que ainda é
+  relevante para *este* pedido.
 - ❌ Plan Artifact com "todos os arquivos do módulo" listados sem justificativa por arquivo.
 - ❌ "Riscos: nenhum identificado" sem ter parado para pensar.
 - ❌ Pular o gate "porque o humano confia" — o gate **é** o que mantém a confiança.

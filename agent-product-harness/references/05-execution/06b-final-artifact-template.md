@@ -27,9 +27,24 @@ arquivos, sem domínio sensível), 5 linhas inline no chat bastam.
 
 ## 2. Arquivos alterados
 
-| Arquivo | Operação | 1 linha de explicação |
-|---------|----------|------------------------|
-| ... | criar/modificar/remover | ... |
+| Arquivo | Γ real | Γ declarado (Plan §3) | 1 linha de explicação |
+|---------|--------|-----------------------|------------------------|
+| ... | modify/add/remove | modify/add/remove | ... |
+
+**Conformidade plano-vs-execução.** O diff é o registro **factual**; a coluna
+Γ da §3 do Plan Artifact é a **intenção declarada**. Divergência não é
+proibida — é informação:
+
+- **Arquivo tocado que não estava no plano** → o Gate 0 não localizou tudo.
+  Diga qual stage/estado o BGPD deixou passar, e corrija o Behavior Map
+  nesta sessão. Isso é o sinal mais valioso que este bloco produz.
+- **Arquivo planejado e não tocado** → escopo reduziu; diga se foi decisão
+  ou esquecimento.
+- **Nenhuma divergência** → escreva "Γ conforme".
+
+> Racional: Wang et al. 2026 §3.3.2 separa Δ (o diff, que dispara
+> invalidação) de Γ (as declarações, usadas **só** para auditar se a
+> execução seguiu o plano). Aqui é onde essa auditoria acontece.
 
 ## 3. Como testar
 
@@ -174,6 +189,28 @@ entrada do CodeMap é atribuída a partir deste Bundle, no Gate 2 — usando a
 rubrica de [`15-evaluator-rubric.md`](15-evaluator-rubric.md). O §4.1
 (checks) e §4.3 (regiões não testadas) alimentam as dimensões Correção e
 Cobertura.
+
+## Integração com o Behavior Map
+
+Δ não-vazio dispara resincronização do Behavior Map — a mesma regra do
+paper (§3.3.3: *"every non-empty diff triggers Resync"*). No DoD, junto com
+o ritual de codemap:
+
+```bash
+bash <skill>/references/scripts/behavior-sync.sh --write
+bash <skill>/references/scripts/codemap-graph.sh
+```
+
+Duas saídas do sync exigem juízo seu, não do script:
+
+- **`anchor_sha` mudou** → o corpo do símbolo mudou; o `resumo` da unidade
+  pode ter ficado falso. Reescreva-o agora, com o contexto na mão.
+- **entrada congelada** → o comportamento saiu daquela âncora. Refresque a
+  âncora ou registre no coverage record (`BEHAVIORS.md` §3) por que saiu.
+
+Se a §2 acima registrou divergência de Γ, o Behavior Map é o lugar onde a
+correção fica: stage novo, âncora nova, ou entrada no State Register que
+faltava.
 
 ## Integração com `_summary.md` da Sprint
 

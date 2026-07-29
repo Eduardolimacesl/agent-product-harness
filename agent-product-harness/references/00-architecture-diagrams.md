@@ -32,6 +32,8 @@
 14. [Fluxo — telemetria e evolução do harness](#14-fluxo--telemetria-e-evolução-do-harness)
 15. [Matriz de permissão (tiers)](#15-matriz-de-permissão-tiers)
 16. [Glossário de entidades](#16-glossário-de-entidades)
+17. [Grafo multicamada — CodeMap v2](#17-grafo-multicamada--codemap-v2)
+18. [Fluxo — BGPD (Gate 0) e resincronização](#18-fluxo--bgpd-gate-0-e-resincronização)
 
 ---
 
@@ -766,9 +768,154 @@ flowchart LR
 | **TelemetryEvent** | `docs/memory/telemetry.jsonl` | telemetry-event-schema.json | §5, §14 |
 | **ApprovalEntry** | `docs/memory/approvals.jsonl` | approval-entry-schema.json | §5, §15 |
 | **CodeMapModule** | `docs/memory/codemap/modules/*.md` | module-template + rubric §2.1 | §4, §5 |
-| **CodeMapGraph** | `docs/memory/codemap/graph.json` | graph-template.json | §5 |
+| **CodeMapGraph** | `docs/memory/codemap/graph.json` | graph-template.json (v2) | §5, §17 |
+| **BehaviorMap (L1)** | `docs/memory/codemap/BEHAVIORS.md` | 16-behavior-map-protocol §2 | §17, §18 |
+| **BehaviorStage (L2/L3)** | `docs/memory/codemap/behaviors/*.md` | behavior-template | §17, §18 |
+| **StateRegister (Z)** | `docs/memory/codemap/state-register.md` | 17-state-register-protocol §2 | §17, §18 |
 | **Skill** | `skills/<name>/{SKILL,GUIDE}.md` | 04-skill-template | §3 |
 | **Script** | `references/scripts/*.sh` | scripts/README | §3, §7, §13 |
+
+---
+
+## 17. Grafo multicamada — CodeMap v2
+
+`graph.json` deixou de ser um grafo de uma camada (`module` ligado por
+`imports`) e passou a carregar as três camadas do Harness Handbook. Gerado
+por `codemap-graph.sh`; nenhuma aresta é escrita à mão.
+
+```mermaid
+graph TD
+    subgraph L1["L1 · BEHAVIORS.md — modelo de execução + índice"]
+        IDX[["índice de stages<br/>+ coverage record Y"]]
+    end
+
+    subgraph L2["L2 · behaviors/&lt;stage&gt;.md — nós kind=behavior"]
+        SA["stage: inspection-approve"]
+        SB["stage: inspection-list"]
+        SC["stage: dashboard-metrics"]
+    end
+
+    subgraph Z["Z · state-register.md — nós kind=state"]
+        ST1(["inspection-list-cache<br/>cache-tag"])
+        ST2(["inspections.status<br/>db-column"])
+    end
+
+    subgraph L3["L3 · âncoras — nós kind=module | file"]
+        MA{{"domain-inspections-inspection<br/>#approve · sha bd50582c"}}
+        MB{{"application-…-approve-use-case"}}
+    end
+
+    IDX --- SA
+    IDX --- SB
+    IDX --- SC
+
+    SA -- writes --> ST1
+    SA -- writes --> ST2
+    SA -- reads --> ST2
+    SB -- reads --> ST1
+    SB -- reads --> ST2
+    SC -- reads --> ST1
+
+    SA -. couples_via_state .- SB
+    SA -. couples_via_state .- SC
+    SB -. couples_via_state .- SC
+
+    SA -- implements --> MA
+    MB -- imports --> MA
+
+    classDef beh fill:#1e3a5f,stroke:#4a90d9,color:#e8f0fe
+    classDef st fill:#4a2b5c,stroke:#a06cc4,color:#f5e8fe
+    classDef mod fill:#1f4529,stroke:#5cb85c,color:#e8fee8
+    class SA,SB,SC beh
+    class ST1,ST2 st
+    class MA,MB mod
+```
+
+**Por que a aresta pontilhada é a que importa.** `couples_via_state` é o
+fecho derivado da view `Z`: dois stages ficam acoplados quando tocam o mesmo
+estado, **mesmo sem nenhuma aresta `imports` entre eles**. Mudar
+`inspection-approve` sem olhar `inspection-list` é o modo de falha clássico
+(esquecer de invalidar a listagem) — e o grafo de imports é cego para ele.
+No paper (Wang et al. 2026, Figura 5) é onde o ganho é maior: requests
+*Search-Hostile*, +33,3 pts de win rate.
+
+| Tipo de nó | Origem | Quem cria |
+|---|---|---|
+| `behavior` | `behaviors/*.md` (frontmatter `stage:`) | agente da story / seed na Spec |
+| `state` | `state-register.md` | agente da story / seed na Spec |
+| `module` | `modules/*.md` | ritual de codemap (v1, inalterado) |
+| `file` | path de âncora L3 sem card de módulo | derivado — sinaliza lacuna |
+
+| Tipo de aresta | De → Para | Derivação |
+|---|---|---|
+| `imports` | module → module | seção `### Imports` do card |
+| `implements` | behavior → module\|file | âncora L3 (`anchor`) |
+| `reads` / `writes` | behavior → state | `reads_state:` / `writes_state:` |
+| `couples_via_state` | behavior ↔ behavior | **fecho** sobre os estados comuns |
+
+Stage citado no State Register sem card entra como nó `status: unmapped` em
+vez de virar ponta pendurada — o paper (§A.2.2) exige que atribuição
+desconhecida fique **visível**, não forçada no stage mais próximo.
+
+---
+
+## 18. Fluxo — BGPD (Gate 0) e resincronização
+
+Cinco passos, dois semânticos (agente) e três determinísticos (script). O
+invariante do paper (§B.4) é que chamadas de modelo se limitem aos passos
+semânticos.
+
+```mermaid
+flowchart TD
+    Q(["pedido: 'mude a regra de prazo da aprovação'"]) --> P1
+
+    P1["<b>Passo 1 · seleção de stage</b><br/>agente lê BEHAVIORS.md (L1)<br/><i>SEMÂNTICO</i>"]
+    P1 --> P2["<b>Passo 2 · expansão por estado</b><br/>behavior-localize.sh<br/>segue Z → couples_via_state<br/><i>DETERMINÍSTICO</i>"]
+    P2 --> P3["<b>Passo 3 · seleção de entradas L3</b><br/>agente abre os cards listados<br/>frozen ficam de fora (R2)<br/><i>SEMÂNTICO</i>"]
+    P3 --> P4["<b>Passo 4 · expansão por chamada</b><br/>1-hop no grafo de imports<br/><i>DETERMINÍSTICO</i>"]
+    P4 --> P5{"<b>Passo 5 · verificação</b><br/>agente ABRE a fonte:<br/>símbolo existe?<br/>ainda é relevante?"}
+
+    P5 -- não --> DESC["§0.4 · descartado<br/>com motivo"]
+    P5 -- sim --> EV["Ê_q · evidência verificada<br/>path + âncora + excerto"]
+
+    EV --> G0["<b>Plan Artifact §0</b><br/>+ §3 com coluna Γ"]
+    G0 --> G1{"Gate 1 · humano"}
+    G1 -- rejeita --> P1
+    G1 -- aprova --> EX["execução passo a passo"]
+
+    EX --> D{"Δ = Diff(R, R')<br/>vazio?"}
+    D -- sim --> FIM(["nada a resincronizar"])
+    D -- não --> SY["<b>behavior-sync.sh --write</b><br/>recalcula fingerprint do corpo<br/>(ignora nº de linha)"]
+
+    SY --> C1{"âncora resolve?"}
+    C1 -- "não" --> FRZ["status: frozen<br/>+ coverage record Y"]
+    C1 -- "sim, sha mudou" --> REV["atualiza anchor_sha<br/>⚠ revisar 'resumo'<br/><i>SEMÂNTICO</i>"]
+    C1 -- "sim, sha igual" --> OKN["inalterada<br/>(símbolo só se moveu)"]
+
+    FRZ --> GR["codemap-graph.sh<br/>regenera graph.json v2"]
+    REV --> GR
+    OKN --> GR
+    GR --> AUD["Final Artifact §2<br/>Γ real vs. Γ declarado"]
+    AUD --> LEARN{"tocou arquivo<br/>fora do plano?"}
+    LEARN -- sim --> FIX["o Gate 0 não localizou tudo<br/>➜ corrige o Behavior Map AGORA"]
+    LEARN -- não --> DONE(["Done Gate"])
+    FIX --> DONE
+
+    classDef sem fill:#1e3a5f,stroke:#4a90d9,color:#e8f0fe
+    classDef det fill:#1f4529,stroke:#5cb85c,color:#e8fee8
+    classDef alert fill:#5c2b2b,stroke:#d9534f,color:#fee8e8
+    class P1,P3,REV sem
+    class P2,P4,SY,GR det
+    class FRZ,FIX alert
+```
+
+**O ciclo de aprendizagem é o nó `LEARN`.** Sem ele o Behavior Map só
+envelhece: é a auditoria Γ-vs-Δ que transforma cada surpresa de execução em
+correção do mapa, na mesma sessão em que o contexto ainda existe. É também o
+sinal de falsificação nº 1 da mudança
+([`00-paper-analysis-handbook.md`](00-paper-analysis-handbook.md) §6) — se a
+taxa de "arquivo fora do plano" não cair em 2 sprints, o Gate 0 está
+documentando em vez de localizar.
 
 ---
 
@@ -779,4 +926,5 @@ flowchart LR
 - Protocolo de contexto e memória: [`05-execution/00-context-protocol.md`](05-execution/00-context-protocol.md)
 - Telemetria: [`05-execution/11-telemetry-protocol.md`](05-execution/11-telemetry-protocol.md)
 - Permissão por tier: [`05-execution/12-permission-tiers.md`](05-execution/12-permission-tiers.md)
-- Análises de fundamentação: [`00-paper-analysis.md`](00-paper-analysis.md) (Zhou 2026), [`00-paper-analysis-meta-harness.md`](00-paper-analysis-meta-harness.md) (Lee 2026)
+- Behavior Map e BGPD: [`05-execution/16-behavior-map-protocol.md`](05-execution/16-behavior-map-protocol.md); State Register: [`05-execution/17-state-register-protocol.md`](05-execution/17-state-register-protocol.md)
+- Análises de fundamentação: [`00-paper-analysis.md`](00-paper-analysis.md) (Zhou 2026), [`00-paper-analysis-meta-harness.md`](00-paper-analysis-meta-harness.md) (Lee 2026), [`00-paper-analysis-handbook.md`](00-paper-analysis-handbook.md) (Wang 2026)

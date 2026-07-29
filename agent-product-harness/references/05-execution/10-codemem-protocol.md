@@ -70,9 +70,18 @@ story.
 ## 6. Como o agente usa em stories futuras
 
 No bootstrap mínimo de uma story futura, o agente carrega seletivamente:
-para cada path que o Plan Artifact declara que vai tocar, carregar
+para cada path que a **§0 do Plan Artifact verificou como âncora**, carregar
 `docs/memory/codemap/modules/<module>.md`. **Nunca** carregar a pasta
 inteira — quebraria P8 (módulos competem pelo context window).
+
+> **Este índice não responde "onde vive o comportamento X".** Ele é
+> organizado por path; o pedido de mudança fala em comportamento. Quem
+> responde essa pergunta é a camada comportamental —
+> [`16-behavior-map-protocol.md`](16-behavior-map-protocol.md) — e é ela que
+> produz os paths que o parágrafo acima consome. A ordem é: Behavior Map
+> (Gate 0) → âncoras verificadas → cards de módulo destes paths. Sem isso a
+> instrução acima é circular: você precisaria dos paths para carregar o que
+> deveria lhe dizer quais paths são.
 
 Para descobrir consumidores antes de mexer em interface pública:
 
@@ -89,7 +98,10 @@ ou ler `graph.json` (campo `edges`).
 |Tech Spec §0–§15|Decisão arquitetural|Eng lead|`docs/spec/00-tech-spec.md`|
 |`_summary.md` por fase|Narrativa da fase|Agente principal|`docs/memory/<fase>/_summary.md`|
 |**CodeMap (este)**|Interface pública por módulo|Agente da story|`docs/memory/codemap/modules/*.md`|
+|Behavior Map|Stage de execução → âncora de código|Agente da story|`docs/memory/codemap/behaviors/*.md`|
+|State Register (`Z`)|Estado compartilhado entre stages|Agente da story|`docs/memory/codemap/state-register.md`|
 |`telemetry.jsonl`|Eventos estruturados|Agente (side-effect)|`docs/memory/telemetry.jsonl`|
 
 Não se substituem. `_summary.md` é narrativo ("o que aconteceu na fase");
-codemap é estrutural ("qual a forma do código hoje").
+codemap é estrutural ("qual a forma do código hoje"); Behavior Map é
+comportamental ("qual a forma da execução, e onde ela está no código").

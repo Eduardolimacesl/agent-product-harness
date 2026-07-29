@@ -56,7 +56,9 @@ aph/validate.sh
 | `telemetry-append.sh` | Anexa um evento ao `docs/memory/telemetry.jsonl`. Valida tipo, fase, JSON. | `--event <t> --phase <p> --data '<json>' [--story <id>]` |
 | `telemetry-report.sh` | Agrega telemetria: total, taxa de plan-rejection, gates falhados, drift ratio, duração média. | `[<jsonl-file>...]` |
 | `codemap-update.sh` | Detecta módulos públicos alterados pela story e lista entradas de codemap a (re)gerar. Determinístico, sem LLM. | `<story-id> [--base <ref>]` |
-| `codemap-graph.sh` | Regenera `docs/memory/codemap/graph.json` a partir dos `modules/*.md`. | — |
+| `codemap-graph.sh` | Regenera `docs/memory/codemap/graph.json` (schema v2, multicamada) a partir de `modules/*.md`, `behaviors/*.md` e `state-register.md`. Emite nós `module`/`behavior`/`state`/`file` e arestas `imports`/`implements`/`reads`/`writes`/`couples_via_state`. | — |
+| `behavior-localize.sh` | BGPD passos 2 e 4: dados os stages-semente, expande por estado compartilhado (view `Z`) e 1-hop no grafo de imports, listando as âncoras L3 `active`. Insumo da §0 do Plan Artifact. Determinístico, sem LLM. (`05-execution/16-behavior-map-protocol.md`) | `<stage-id>… \| --list \| --paths <stage-id>…` |
+| `behavior-sync.sh` | Revalida as âncoras L3 contra a fonte (fingerprint do corpo do símbolo, invariante a movimentação). Atualiza `anchor_sha`, congela o que não resolve, imprime o coverage record. Δ-driven. Sai 0/1/2. (`05-execution/16-behavior-map-protocol.md` §4.2) | `[--base <ref>] [--all] [--write]` |
 | `approvals-append.sh` | Anexa uma entrada ao `docs/memory/approvals.jsonl` (HITL ledger). Valida tier, decisão, JSON. | `--tier <t> --action "<>" --evidence "<>" --risks "<>" --decision <d> --by <name> [--story <id>] [--condition "<>"] [--becomes-rule "<>"]` |
 | `_lib.sh` | Helpers (sourced por outros scripts). | — |
 | `_safety.sh` | Bloqueia escrita no próprio repo da skill. | — |
