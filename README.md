@@ -20,7 +20,11 @@ End-users invoke the skill via their runtime; they do not browse this repo.
     ├── SKILL.md                               ← manifest + entry point
     ├── references/                            ← methodology docs (read on demand)
     │   ├── 00-architecture-and-flow.md
-    │   ├── 00-paper-analysis.md
+    │   ├── 00-architecture-diagrams.md
+    │   ├── 00-paper-analysis.md                ← Zhou et al. 2026
+    │   ├── 00-paper-analysis-meta-harness.md   ← Lee et al. 2026
+    │   ├── 00-paper-analysis-handbook.md       ← Wang et al. 2026
+    │   ├── scripts/
     │   ├── README.md
     │   ├── AGENTS.md
     │   ├── 01-discovery/
@@ -138,6 +142,12 @@ Change history per release: see [`CHANGELOG.md`](./CHANGELOG.md).
   durável; aprovações com `becomes_rule` alimentam evolução de política.
 - **Reference Mining (CodeRAG) opcional** com allowlist de licenças.
 - **Modelo mínimo recomendado** declarado em `AGENTS.md §0`.
+- **Behavior Map + BGPD (Gate 0)** — Wang et al. 2026, *Harness Handbook*.
+  Camada comportamental do CodeMap (`BEHAVIORS.md` L1, `behaviors/` L2–L3
+  com âncoras verificáveis, `state-register.md` view `Z`), `graph.json` v2
+  multicamada, e localização de comportamento como passo próprio **antes**
+  do plano — com `behavior-localize.sh` (traversal determinístico) e
+  `behavior-sync.sh` (revalidação de âncora + freeze). Princípio P13.
 
 ### v1.0 — Battle-tested
 
@@ -199,3 +209,11 @@ Unified Review of Memory, Skills, Protocols and Harness Engineering"*
 (arXiv:2604.08224v1). See
 [`agent-product-harness/references/00-paper-analysis.md`](./agent-product-harness/references/00-paper-analysis.md)
 for the critical mapping between paper and this harness.
+
+Two further papers each motivated a documented set of changes, with their
+own critical analysis (including what was deliberately **not** implemented):
+
+| Paper | Question it answers | Analysis |
+| :--- | :--- | :--- |
+| Lee et al. 2026, *Meta-Harness* (arXiv:2603.28052) | how to **optimize** the harness over time | [`00-paper-analysis-meta-harness.md`](./agent-product-harness/references/00-paper-analysis-meta-harness.md) |
+| Wang et al. 2026, *Harness Handbook* (arXiv:2607.13285) | how to **navigate** the harness in order to change it | [`00-paper-analysis-handbook.md`](./agent-product-harness/references/00-paper-analysis-handbook.md) |

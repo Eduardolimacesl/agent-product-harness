@@ -175,3 +175,11 @@ Unified Review of Memory, Skills, Protocols and Harness Engineering"*
 (arXiv:2604.08224v1). Veja
 [`agent-product-harness/references/00-paper-analysis.md`](./agent-product-harness/references/00-paper-analysis.md)
 para o mapeamento crítico entre o artigo e este harness.
+
+Outros dois papers motivaram conjuntos documentados de mudanças, cada um com
+sua análise crítica (incluindo o que **não** foi implementado e por quê):
+
+| Paper | Pergunta que responde | Análise |
+| :--- | :--- | :--- |
+| Lee et al. 2026, *Meta-Harness* (arXiv:2603.28052) | como **otimizar** o harness ao longo do tempo | [`00-paper-analysis-meta-harness.md`](./agent-product-harness/references/00-paper-analysis-meta-harness.md) |
+| Wang et al. 2026, *Harness Handbook* (arXiv:2607.13285) | como **navegar** o harness para poder mudá-lo | [`00-paper-analysis-handbook.md`](./agent-product-harness/references/00-paper-analysis-handbook.md) |

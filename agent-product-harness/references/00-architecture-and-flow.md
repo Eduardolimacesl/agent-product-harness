@@ -74,6 +74,27 @@ Quando o agente está "perdido", a resposta default não é dar mais contexto ne
 
 Todo componente do harness — template, script, regra, ritual — serve a pelo menos uma de quatro propriedades: **executável**, **inspecionável**, **stateful**, **governado**. Componente que não serve a nenhuma é candidato a remoção (corolário do P6). As quatro propriedades funcionam como checklist na auto-revisão semestral do harness.
 
+### P13 — Localização de comportamento precede planejamento (Wang et al. 2026, §1)
+
+Um pedido descreve **o que** deve mudar; o repositório é organizado por
+arquivo, função e módulo. Recuperar esse mapeamento — achar *todos* os sites
+que implementam o comportamento pedido — é um passo **próprio**, anterior ao
+plano, e é o gargalo real da evolução: o paper mede +10,0 e +18,9 pts de
+qualidade de plano com **−12,7% e −8,6%** de tokens de planner, e queda de
+até 25,9 pts na fração de planos com zero acerto de localização.
+
+Consequências operacionais: (a) índice organizado por módulo não substitui
+mapa organizado por comportamento — os dois coexistem
+([`05-execution/16-behavior-map-protocol.md`](05-execution/16-behavior-map-protocol.md));
+(b) plano de edição sem âncora verificada na fonte é chute com formatação
+boa, e o Gate 0 existe para tornar isso visível; (c) mapa que não revalida
+contra o código **mente** — âncora que não resolve é congelada e sai da
+localização, nunca é ajustada por adivinhação.
+
+P13 é o par de P11: P11 diz para rotear em vez de inflar; P13 diz que o
+roteamento tem de ser por **comportamento**, porque é assim que os pedidos
+chegam.
+
 ---
 
 ## 3. Topologia do harness
@@ -328,6 +349,40 @@ aconteceu na fase"); codemap é estrutural ("qual a forma do código hoje").
 Não se substituem. Protocolo:
 [`05-execution/10-codemem-protocol.md`](05-execution/10-codemem-protocol.md).
 
+### 5.2 Behavior Map como índice comportamental da Camada 2
+
+O índice de módulos responde *"qual a interface deste path"*. Ele **não**
+responde *"onde vive o comportamento X"* — e é essa a pergunta que todo
+pedido de mudança faz. Wang et al. 2026 §2.3 classifica representações
+organizadas por arquivo/função/módulo como insuficientes exatamente por
+isso: elas apontam peças isoladas sem mostrar como as peças produzem o
+comportamento, nem se todas foram achadas.
+
+O Behavior Map (`docs/memory/codemap/behaviors/` + `BEHAVIORS.md` +
+`state-register.md`) é a camada que faltava. Três níveis mais uma view:
+
+| | Granularidade | Pergunta |
+|---|---|---|
+| `BEHAVIORS.md` (L1) | sistema | qual é o modelo de execução |
+| `behaviors/<stage>.md` (L2) | stage | o que este stage faz, com que estado |
+| entradas L3 no card | símbolo | qual código implementa isso, **hoje** |
+| `state-register.md` (`Z`) | estado compartilhado | quem escreve e quem lê |
+
+A view `Z` é a peça que o índice de imports não consegue expressar: um valor
+escrito num stage e lido vários stages depois. No stack deste harness é a
+regra — cache tag, cookie de sessão, política RLS, feature flag, coluna de
+status usada como guard. É onde o paper mede o maior ganho (requests
+*Search-Hostile*: +33,3 pts).
+
+**Estrutural e comportamental não competem, compõem.** O BGPD começa
+comportamental (stage → âncora) e termina estrutural (expansão 1-hop no
+grafo de imports). Protocolos:
+[`05-execution/16-behavior-map-protocol.md`](05-execution/16-behavior-map-protocol.md)
+e
+[`05-execution/17-state-register-protocol.md`](05-execution/17-state-register-protocol.md);
+análise do paper em
+[`00-paper-analysis-handbook.md`](00-paper-analysis-handbook.md).
+
 ---
 
 ## 6. O ciclo de uma story (fluxo zoom-in)
@@ -345,13 +400,25 @@ Não se substituem. Protocolo:
    │    2. tech-spec — apenas seção do módulo afetado          │
    │    3. ADRs aplicáveis ao módulo                           │
    │    4. story.md atual                                      │
-   │    5. arquivos do código que o plano vai tocar            │
+   │    5. BEHAVIORS.md (L1) — índice de stages                 │
+   └────────────────────────┬──────────────────────────────────┘
+                            │
+                            ▼
+   ┌───────────────────────────────────────────────────────────┐
+   │  GATE 0 — LOCALIZAÇÃO DE COMPORTAMENTO (BGPD)             │
+   │    1. escolhe stages-semente em BEHAVIORS.md   [semântico]│
+   │    2. behavior-localize.sh <stage…>       [determinístico] │
+   │       → stages acoplados por estado (view Z)               │
+   │       → âncoras L3 active (frozen ficam de fora)           │
+   │       → expansão 1-hop no grafo de imports                 │
+   │    3. ABRE a fonte e verifica cada âncora                  │
+   │  Só agora se sabe quais arquivos o plano vai tocar         │
    └────────────────────────┬──────────────────────────────────┘
                             │
                             ▼
    ┌───────────────────────────────────────────────────────────┐
    │  AGENTE produz PLAN ARTIFACT                              │
-   │  Lista arquivos, passos, dependências, subagentes         │
+   │  §0 localização · §3 arquivos + Γ · passos · subagentes    │
    └────────────────────────┬──────────────────────────────────┘
                             │
                             ▼
@@ -374,7 +441,8 @@ Não se substituem. Protocolo:
                             ▼
    ┌───────────────────────────────────────────────────────────┐
    │  AGENTE entrega ARTIFACT FINAL                            │
-   │  Sumário · arquivos alterados · como testar · riscos      │
+   │  Sumário · Γ real vs. declarado · como testar · riscos    │
+   │  Δ ≠ ∅ ⇒ behavior-sync.sh --write + codemap-graph.sh      │
    └────────────────────────┬──────────────────────────────────┘
                             │
                             ▼

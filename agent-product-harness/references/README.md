@@ -38,6 +38,8 @@ Documentos transversais à fase de Execução:
 - `05-execution/07-migration-checklist.md` — schema, RLS, triggers, seeds — gate de PR para qualquer story que mexa em DB.
 - `05-execution/14-done-gate.md` — pass-state gating: `status: done` é transição verificada (via `close-story.sh`), não manual.
 - `05-execution/15-evaluator-rubric.md` — rubrica de avaliação reproduzível + Quality Document acoplado ao CodeMap.
+- `05-execution/16-behavior-map-protocol.md` — Behavior Map (L1–L3) e BGPD: localização de comportamento como Gate 0, antes do plano.
+- `05-execution/17-state-register-protocol.md` — State Register (`Z`): estado compartilhado entre stages, o acoplamento que o grafo de imports não mostra.
 
 Antes da fase 01, o bootstrap tem contrato próprio:
 

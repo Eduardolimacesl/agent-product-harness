@@ -1,19 +1,73 @@
 {
-  "$schema": "https://agent-product-harness.dev/schemas/codemap-graph.json",
+  "$schema": "https://agent-product-harness.dev/schemas/codemap-graph-v2.json",
+  "version": 2,
   "generated_at": "<ISO 8601 UTC>",
+  "_comment": "Gerado por scripts/codemap-graph.sh — não editar à mão. Três camadas do Harness Handbook (Wang et al. 2026): behavior (stage L2), state (view Z) e module (índice estrutural v1, preservado com o campo 'module' para compatibilidade).",
   "nodes": [
     {
-      "module": "<nome>",
-      "path": "src/.../",
+      "kind": "module",
+      "id": "<modulo-A>",
+      "module": "<modulo-A>",
       "status": "active"
+    },
+    {
+      "kind": "behavior",
+      "id": "<stage-id>",
+      "status": "active",
+      "order": "01"
+    },
+    {
+      "kind": "state",
+      "id": "<state-id>",
+      "state_kind": "cache-tag",
+      "locator": "tag:<nome>"
+    },
+    {
+      "kind": "file",
+      "id": "<path de âncora L3 sem entrada de módulo>",
+      "unmapped_module": true
     }
   ],
   "edges": [
     {
-      "from": "<modulo-A>",
-      "to": "<modulo-B>",
       "kind": "imports",
-      "symbols": ["<simbolo>"]
+      "from": "<modulo-A>",
+      "from_kind": "module",
+      "to": "<modulo-B>",
+      "to_kind": "module",
+      "symbols": "<simbolos>"
+    },
+    {
+      "kind": "implements",
+      "from": "<stage-id>",
+      "from_kind": "behavior",
+      "to": "<modulo-A>",
+      "to_kind": "module",
+      "symbols": "<simbolo ancorado>",
+      "unit": "<unit-id>",
+      "anchor_status": "active"
+    },
+    {
+      "kind": "writes",
+      "from": "<stage-id>",
+      "from_kind": "behavior",
+      "to": "<state-id>",
+      "to_kind": "state"
+    },
+    {
+      "kind": "reads",
+      "from": "<stage-id>",
+      "from_kind": "behavior",
+      "to": "<state-id>",
+      "to_kind": "state"
+    },
+    {
+      "kind": "couples_via_state",
+      "from": "<stage-A>",
+      "from_kind": "behavior",
+      "to": "<stage-B>",
+      "to_kind": "behavior",
+      "symbols": "<state-id>"
     }
   ]
 }

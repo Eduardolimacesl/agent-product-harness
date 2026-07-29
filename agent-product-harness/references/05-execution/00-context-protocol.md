@@ -86,8 +86,22 @@ Quando uma sessão começa, o agente carrega na seguinte ordem (e nada mais):
 5. ADRs aplicáveis ao módulo da tarefa    ← apenas os relevantes
 6. docs/sprints/<sprint-atual>/<story>.md ← a story em si
 7. docs/memory/<fase>/_summary.md         ← índice de transição (se aplicável)
-8. Os arquivos de código que o plano declara que serão tocados
+8. docs/memory/codemap/BEHAVIORS.md       ← L1: índice de stages (Gate 0)
+9. Os cards de stage e as âncoras que o Gate 0 verificou
 ```
+
+> **Passos 8–9 vêm antes dos arquivos de código, não depois.** Você ainda
+> não sabe quais arquivos a story toca — descobrir é o Gate 0 (BGPD). Carregue
+> o L1, escolha os stages-semente, rode
+> `bash <skill>/references/scripts/behavior-localize.sh <stage-id>…`, e só
+> então abra os arquivos que ele apontou, para **verificar** cada âncora.
+> Carregar `behaviors/` ou `modules/` inteiro quebra P8 e P2. Ordem e
+> protocolo: [`16-behavior-map-protocol.md`](16-behavior-map-protocol.md) §5.
+>
+> Se o produto ainda não tem `docs/memory/codemap/behaviors/`, declare a
+> ausência na §0 do Plan Artifact e localize por `grep` + Tech Spec — mas
+> registre como **harness debt** no log de execução. O primeiro Behavior Map
+> nasce na fase Spec.
 
 > **Passo 7 é índice, não destino.** O `_summary.md` da fase anterior
 > aponta — via §"Trace Index" — para `docs/memory/execution/*.md` e

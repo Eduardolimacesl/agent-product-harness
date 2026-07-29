@@ -3,7 +3,9 @@ name: agent-product-harness
 description: Bootstrap and run a software product end-to-end using the Agent Product
   Harness — disciplined methodology for building Next.js 16 + Tailwind v4 + TypeScript
   products with agentic IDEs (Antigravity, Cursor, Codex). Externalizes
-  Memory, Skills, Protocols and Harness per Zhou et al. 2026. Provides templates
+  Memory, Skills, Protocols and Harness per Zhou et al. 2026, with
+  behavior localization (Behavior Map + BGPD) per Wang et al. 2026.
+  Provides templates
   for discovery, PRD, tech spec, ADRs, sprints, execution, testing, deploy. TRIGGER
   when starting a new product, scaffolding docs/ structure, asking how to plan,
   build or ship a Next.js product with agentic dev, or advancing between phases
@@ -94,6 +96,11 @@ If the signal is ambiguous, **ask one question** to disambiguate. Do not guess.
    + `docs/memory/codemap/` — copy from `templates/docs/memory/codemap/`
      (README + empty `modules/` + empty `graph.json`); see
      [`references/05-execution/10-codemem-protocol.md`](references/05-execution/10-codemem-protocol.md).
+     Includes the behavioral layer: `BEHAVIORS.md` (L1), empty `behaviors/`
+     and `state-register.md` (view `Z`). They are **seeded in the Spec
+     phase**, not at bootstrap — the placeholders exist so the story agent
+     has somewhere to write. See
+     [`references/05-execution/16-behavior-map-protocol.md`](references/05-execution/16-behavior-map-protocol.md) §4.1.
    + `docs/runbooks/`.
 3. Create `<cwd>/skills/README.md` (empty product-internal skill registry).
 4. Create `<cwd>/mcp/registry.json` (empty MCP server registry).
@@ -175,6 +182,16 @@ that is missing. The harness's value is the gate, not the speed.
   subdomain. Pure-CRUD products may skip the file with an explicit
   declaration in `00-tech-spec.md` §4. See
   [`references/03-spec/02-domain-model.md`](references/03-spec/02-domain-model.md).
++ **Spec → Sprint specifically:** seed the Behavior Map. The Spec is where
+  the execution model is decided, so it is where `BEHAVIORS.md` §1–§2 and
+  `state-register.md` get their first content — the seed skeleton `S0` of
+  Wang et al. 2026 §A.2.1. Require at least the stage index (8–25 stages
+  for a mid-size product) and every shared state the Tech Spec's contracts
+  imply (cache tags, session, RLS policies, status columns). L3 anchors do
+  **not** exist yet — stories create them. Advancing without the seed is
+  allowed only with an explicit note in `_summary.md`, because it means
+  every story will run Gate 0 blind. See
+  [`references/05-execution/16-behavior-map-protocol.md`](references/05-execution/16-behavior-map-protocol.md) §4.1.
 + If the previous phase produced ADRs (Spec, Design Foundations) and none
   exist in `docs/spec/adr/`, require explicit justification in `_summary.md`.
 + `bash <skill>/references/scripts/validate.sh` exits 0.
@@ -203,6 +220,9 @@ Answer using the references, in this priority order:
 16. [`references/05-execution/15-evaluator-rubric.md`](references/05-execution/15-evaluator-rubric.md) — rubrica de avaliação + Quality Document por módulo.
 17. [`references/00-paper-analysis.md`](references/00-paper-analysis.md) — for "why does the harness do X?" questions about gaps and rationale (Zhou et al. 2026).
 18. [`references/00-paper-analysis-meta-harness.md`](references/00-paper-analysis-meta-harness.md) — for "why are traces preserved? why Pareto frontier? why iteration_outcome?" (Lee et al. 2026, Meta-Harness).
+19. [`references/05-execution/16-behavior-map-protocol.md`](references/05-execution/16-behavior-map-protocol.md) — Behavior Map (L1–L3) and BGPD: "where does behavior X live?", "what is a stage?", "why anchors without line numbers?"
+20. [`references/05-execution/17-state-register-protocol.md`](references/05-execution/17-state-register-protocol.md) — State Register (`Z`): cross-stage shared state, the coupling the import graph cannot show.
+21. [`references/00-paper-analysis-handbook.md`](references/00-paper-analysis-handbook.md) — for "why Gate 0? why freeze instead of delete? why Γ vs Δ?" (Wang et al. 2026, Harness Handbook).
 
 Quote the relevant section. Do not paraphrase principles — they are deliberate.
 
@@ -232,10 +252,22 @@ Before loading the story:
 2. Apply the **bootstrap mínimo** from
    [`references/05-execution/00-context-protocol.md`](references/05-execution/00-context-protocol.md) §"Bootstrap":
    load only AGENTS.md, `docs/prd/01-glossary.md`, the relevant tech-spec
-   section, applicable ADRs, the story, and the files the plan will touch.
-   **Do not** load other stories or the full PRD. For the tech-spec section
+   section, applicable ADRs, the story, and `docs/memory/codemap/BEHAVIORS.md`
+   (L1 — the BGPD entry point). **Do not** load other stories, the full PRD,
+   or `behaviors/`/`modules/` wholesale. For the tech-spec section
    prefer `bash <skill>/references/scripts/spec-fetch.sh "<heading>"` —
    it returns only the section asked for (Li et al. 2025, DeepCode §2.1).
+2b. **Gate 0 — behavior localization (BGPD).** You do not yet know which
+   files this story touches; find out before planning. Pick the seed stages
+   from `BEHAVIORS.md`, then run
+   `bash <skill>/references/scripts/behavior-localize.sh <stage-id>…`
+   (it expands through the State Register and the import graph
+   deterministically), then **open the source and verify each anchor**.
+   Anchors with `status: frozen` are not edit sites. The result fills §0 of
+   the Plan Artifact. If the product has no `docs/memory/codemap/behaviors/`
+   yet, declare that in §0 and say how you localized instead — never omit
+   the section. Protocol:
+   [`references/05-execution/16-behavior-map-protocol.md`](references/05-execution/16-behavior-map-protocol.md) §5.
 3. **If story `size` is M or larger and touches ≥3 layers**, decide whether
    to parallelize. If yes, produce `docs/sprints/<n>/<story-id>-analysis.md`
    per [`references/04-sprints/03-story-analysis-template.md`](references/04-sprints/03-story-analysis-template.md)
@@ -244,6 +276,11 @@ Before loading the story:
 4. **Gate 1 mandatory.** Produce a **Plan Artifact** following the template at
    [`references/05-execution/06-plan-artifact-template.md`](references/05-execution/06-plan-artifact-template.md).
    Before submitting, confirm the checklist:
+   + [ ] **§0 filled** — seed stages, `behavior-localize.sh` output, anchors
+     **verified against source**, candidates discarded **with reason**,
+     localization gaps declared;
+   + [ ] every `modify`/`remove` row in §3 points at a verified anchor
+     from §0.3 (column `Γ` filled);
    + [ ] real list of files to touch (not "I'll figure it out");
    + [ ] justification per file;
    + [ ] subagents declared (or "none") with briefing;
@@ -262,17 +299,29 @@ Before loading the story:
 7. Before declaring done: invoke the relevant external skills if available —
    `simplify`, `review`, `security-review`. Generate a **Final Artifact**
    following [`references/05-execution/06b-final-artifact-template.md`](references/05-execution/06b-final-artifact-template.md)
-   — summary, files, how to test, **Evidence Bundle** (§4: checks run,
-   invariants preserved, regions NOT tested, remaining risks), next step.
+   — summary, **Γ real vs. Γ declared** (§2), how to test, **Evidence
+   Bundle** (§4: checks run, invariants preserved, regions NOT tested,
+   remaining risks), next step.
    If the story touched files under the codemap allowlist
    (`src/domain/`, `src/application/`, `src/contracts/`, `app/(app)/`,
    `lib/`), run
    `bash <skill>/references/scripts/codemap-update.sh <story-id>` and fill
    the entries it lists **in this same session** — including the
    `quality:` grade per the Evaluator Rubric
-   ([`references/05-execution/15-evaluator-rubric.md`](references/05-execution/15-evaluator-rubric.md))
-   — then `bash <skill>/references/scripts/codemap-graph.sh`. See
-   [`references/05-execution/10-codemem-protocol.md`](references/05-execution/10-codemem-protocol.md).
+   ([`references/05-execution/15-evaluator-rubric.md`](references/05-execution/15-evaluator-rubric.md)).
+   Then resynchronize the Behavior Map — a non-empty diff always triggers it:
+   ```bash
+   bash <skill>/references/scripts/behavior-sync.sh --write
+   bash <skill>/references/scripts/codemap-graph.sh
+   ```
+   Two of its outputs need **your** judgement, not the script's: an
+   `anchor_sha` that changed means the unit's `resumo` may now be false
+   (rewrite it); a `frozen` entry means the behavior left that anchor
+   (refresh the anchor or record why in `BEHAVIORS.md` §3). If §2 recorded a
+   Γ divergence — a file touched that was not in the plan — the Gate 0
+   localization missed something: fix the Behavior Map now. See
+   [`references/05-execution/10-codemem-protocol.md`](references/05-execution/10-codemem-protocol.md)
+   and [`references/05-execution/16-behavior-map-protocol.md`](references/05-execution/16-behavior-map-protocol.md) §4.2.
 8. **Pause for human review of the diff** (Gate 2).
 9. Write `docs/memory/execution/<YYYY-MM-DD>-<story-id>.md` per the template
    (the Evidence Bundle — required by the Done Gate below). Having just
@@ -382,6 +431,8 @@ reconstruct the output manually. Catalog in
 | "o bootstrap fechou?", "esqueleto roda?" | `bash <skill>/references/scripts/bootstrap-check.sh` |
 | "fecha a story X", "marca como done" | `bash <skill>/references/scripts/close-story.sh <N> <story-id>` |
 | "qual a saúde do código?", "o que refatorar?" | `bash <skill>/references/scripts/quality-report.sh` |
+| "onde está o comportamento X?", "que arquivos essa mudança toca?" | `bash <skill>/references/scripts/behavior-localize.sh <stage-id>…` (`--list` para o índice) |
+| "o mapa de comportamento está em dia?" | `bash <skill>/references/scripts/behavior-sync.sh [--all] [--write]` |
 
 Use the LLM only when the script output is ambiguous, the user asks "what
 does this mean", or the task requires writing content.
